@@ -426,6 +426,15 @@ class QaFeedbackBotController extends Controller
                 default => ($context['active_account']['role'] ?? '') === 'alumno' ? 'student' : 'admin',
             };
 
+            $assignedTeam = [
+                'frontend' => 'React & Inertia Specialist',
+                'backend' => 'Laravel Backend Architect',
+                'design' => 'Public UI/UX & Brand Craft',
+                'payments' => 'Payments & Order Specialist',
+                'qa' => 'QA & Test Guardian',
+                'devops' => 'DevOps & Release Engineer',
+            ];
+
             $report = [
                 'id' => $id,
                 'status' => 'pending',
@@ -443,6 +452,7 @@ class QaFeedbackBotController extends Controller
                 'screenshot_file' => $screenshotFile,
                 'author' => $context['reviewer'],
                 'tested_as' => $context['active_account'],
+                'assigned_team' => $assignedTeam,
                 'agent_reply' => null,
                 'follow_up_message' => null,
                 'follow_ups' => [],

@@ -8,6 +8,57 @@
     const POLL_INTERVAL_MS = 15000;
     const ENDPOINT_BASE = '/admin/qa-bot/reports';
 
+    const AGENT_TEAM = [
+        {
+            id: 'react-inertia-frontend',
+            name: 'React & Inertia Specialist',
+            role: 'Frontend UI/UX & Pantallas',
+            icon: '🎨',
+            color: '#6366f1',
+            desc: 'Vistas React 19, componentes interactivos, formularios y diseño responsive.',
+        },
+        {
+            id: 'laravel-backend-architect',
+            name: 'Laravel Backend Architect',
+            role: 'Arquitecto Backend & API',
+            icon: '🏗️',
+            color: '#f97316',
+            desc: 'Modelos, controladores, flujos de base de datos, lógica de negocio y CRM.',
+        },
+        {
+            id: 'public-ui-ux-architect',
+            name: 'Public UI/UX & Brand Craft',
+            role: 'Diseño de Marca & Catálogo',
+            icon: '✨',
+            color: '#ec4899',
+            desc: 'Jerarquía visual, identidad, fichas y conversión visual.',
+        },
+        {
+            id: 'checkout-payments-specialist',
+            name: 'Payments & Order Specialist',
+            role: 'Cotizaciones, Pedidos & Pagos',
+            icon: '💳',
+            color: '#10b981',
+            desc: 'Cálculo de impuestos (IVA), anticipos, cotizaciones y pedidos.',
+        },
+        {
+            id: 'qa-lint-test-guardian',
+            name: 'QA & Test Guardian',
+            role: 'Calidad & Pruebas en Vivo',
+            icon: '🧪',
+            color: '#8b5cf6',
+            desc: 'Verificación de errores en consola, linters y validación de cambios.',
+        },
+        {
+            id: 'devops-release-engineer',
+            name: 'DevOps & Release Engineer',
+            role: 'Despliegues en VPS',
+            icon: '🚀',
+            color: '#0ea5e9',
+            desc: 'Sincronización Git, compilación Vite y despliegues sin interrupciones.',
+        },
+    ];
+
     // 1. Bridge for Inertia error modal iframe -> top window
     if (window !== window.top) {
         if (window.__SAPIUS_QA_EXCEPTION__) {
@@ -234,23 +285,23 @@
     ];
 
     const PERSPECTIVES = [
-        { value: 'designer', label: '🎨 Diseñador (UI/UX, visual, fuentes, espaciado)' },
-        { value: 'student', label: '🎓 Alumno (Navegación, comodidad, claridad de estudio)' },
-        { value: 'admin', label: '💼 Administrador (Gestión, cobros, control operativo)' },
-        { value: 'engineering', label: '⚙️ Técnico / Estabilidad (Bugs, errores 500, paridad)' },
+        { value: 'designer', label: '🎨 Diseñadora / Marca (UI/UX, visual, fuentes, acabados)' },
+        { value: 'admin', label: '💼 Administración / Comercial (Cotizaciones, pedidos, control)' },
+        { value: 'engineering', label: '⚙️ Técnico / Estabilidad (Bugs, errores 500, funcionamiento)' },
+        { value: 'student', label: '👥 Cliente Final (Experiencia de compra, claridad, navegación)' },
     ];
 
     function perspectiveMeta(value) {
         switch (value) {
-            case 'student':
-                return { label: 'Enfoque: Alumno', icon: '🎓', cls: 'chip-student' };
             case 'admin':
-                return { label: 'Enfoque: Admin', icon: '💼', cls: 'chip-admin' };
+                return { label: 'Enfoque: Administración', icon: '💼', cls: 'chip-admin' };
             case 'engineering':
                 return { label: 'Enfoque: Técnico', icon: '⚙️', cls: 'chip-engineering' };
+            case 'student':
+                return { label: 'Enfoque: Cliente', icon: '👥', cls: 'chip-student' };
             case 'designer':
             default:
-                return { label: 'Enfoque: Diseñador', icon: '🎨', cls: 'chip-designer' };
+                return { label: 'Enfoque: Diseñadora / UI', icon: '🎨', cls: 'chip-designer' };
         }
     }
 
@@ -530,7 +581,7 @@
             state.hasUnreadError = false;
             state.submitFeedback = {
                 type: 'success',
-                text: `Reporte ${created.id || ''} enviado. Antigravity lo revisará en breve.`,
+                text: `¡Petición ${created.id || ''} recibida! El equipo de agentes ya está atendiendo tus requerimientos.`,
             };
 
             await fetchReports(true);
@@ -830,6 +881,38 @@
         `;
     }
 
+    function renderAgentTeamBanner() {
+        const teamChips = AGENT_TEAM.map(
+            (ag) => `
+                <div class="agent-chip" title="${escapeHtml(ag.desc)}">
+                    <span class="agent-chip-icon">${ag.icon}</span>
+                    <div class="agent-chip-info">
+                        <span class="agent-chip-name">${escapeHtml(ag.name)}</span>
+                        <span class="agent-chip-role">${escapeHtml(ag.role)}</span>
+                    </div>
+                </div>
+            `
+        ).join('');
+
+        return `
+            <div class="team-banner">
+                <div class="team-banner-head">
+                    <div class="team-banner-title">
+                        <span class="team-dot"></span>
+                        <span>Equipo de Agentes Especializados Activo</span>
+                    </div>
+                    <span class="team-badge">6 Especialistas en Vivo</span>
+                </div>
+                <div class="team-banner-sub">
+                    Tu petición será analizada y resuelta por los siguientes agentes asignados a Eladora:
+                </div>
+                <div class="team-chips-grid">
+                    ${teamChips}
+                </div>
+            </div>
+        `;
+    }
+
     function renderNewTab() {
         const shortUrl = formatShortUrl(state.currentUrl);
         const componentBadge = state.currentComponent
@@ -837,7 +920,7 @@
             : '';
         const testedAsBadge =
             state.activeAccount && state.activeAccount.role !== 'admin'
-                ? `<span class="chip chip-tested">🎓 Probando como: ${escapeHtml(state.activeAccount.name || state.activeAccount.email)} (${escapeHtml(state.activeAccount.role || 'alumno')})</span>`
+                ? `<span class="chip chip-tested">👤 Sesión: ${escapeHtml(state.activeAccount.name || state.activeAccount.email)}</span>`
                 : '';
 
         const feedbackHtml = state.submitFeedback
@@ -863,11 +946,15 @@
                 `<option value="${opt.value}" ${state.perspective === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`
         ).join('');
 
+        const reviewerGreeting = state.reviewer?.name ? `¡Hola ${escapeHtml(state.reviewer.name)}!` : '¡Hola!';
+
         return `
             <div class="tab-body">
-                <div class="scope-banner">
-                    🔒 Reporte directo de errores para corrección y QA en vivo.
+                <div class="greeting-card">
+                    <div class="greeting-title">${reviewerGreeting} ¿Qué cambios necesitas en Eladora?</div>
+                    <div class="greeting-desc">Escribe lo que quieres agregar o corregir. El equipo de agentes técnicos recibirá tu solicitud y se pondrá a trabajar en ella de inmediato.</div>
                 </div>
+                ${renderAgentTeamBanner()}
                 <div class="context-bar">
                     <span class="chip chip-url" title="${escapeHtml(state.currentUrl)}">${escapeHtml(shortUrl)}</span>
                     ${componentBadge}
@@ -875,15 +962,15 @@
                 </div>
                 ${renderErrorPreview()}
                 ${feedbackHtml}
-                <label class="field-label" for="qa-perspective">Enfoque / Perspectiva del reporte</label>
+                <label class="field-label" for="qa-perspective">¿Desde qué perspectiva ves el cambio?</label>
                 <select id="qa-perspective">${perspectiveOptionsHtml}</select>
-                <label class="field-label" for="qa-defect-type">Tipo de fallo</label>
+                <label class="field-label" for="qa-defect-type">Categoría del requerimiento</label>
                 <select id="qa-defect-type">${defectOptionsHtml}</select>
-                <label class="field-label" for="qa-message-input">Describe el fallo a corregir</label>
+                <label class="field-label" for="qa-message-input">Describe los cambios o correcciones que requieres</label>
                 <textarea
                     id="qa-message-input"
                     rows="4"
-                    placeholder="Describe qué falló, qué acción hiciste y qué debería ocurrir... (Ctrl+V para pegar captura, Ctrl+Enter para enviar)"
+                    placeholder="Describe a detalle qué cambios quieres en esta página o sección... (Ctrl+V para pegar capturas de pantalla, Ctrl+Enter para enviar)"
                 >${escapeHtml(state.message)}</textarea>
                 ${previewHtml}
                 <input id="qa-file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
@@ -898,7 +985,7 @@
                         data-qa-action="submit"
                         ${!state.message.trim() || state.submitting ? 'disabled' : ''}
                     >
-                        ${state.submitting ? 'Enviando...' : 'Enviar reporte'}
+                        ${state.submitting ? 'Enviando...' : 'Pedir cambios al equipo'}
                     </button>
                 </div>
             </div>
@@ -922,10 +1009,22 @@
         const pMeta = perspectiveMeta(report.perspective || 'designer');
         const perspectiveBadgeHtml = `<span class="perspective-chip ${pMeta.cls}">${pMeta.icon} ${escapeHtml(pMeta.label)}</span>`;
 
+        let teamWorkingHtml = '';
+        if (report.status === 'in_progress' || report.status === 'pending') {
+            teamWorkingHtml = `
+                <div class="team-working-notice">
+                    <span class="team-dot"></span>
+                    <span><strong>Equipo activo:</strong> React UI/UX, Laravel Architect, QA & DevOps atendiendo esta solicitud.</span>
+                </div>
+            `;
+        }
+
         const replyHtml = report.agent_reply
             ? `
                 <div class="agent-reply ${isRejected ? 'agent-reply-rejected' : ''}">
-                    <div class="agent-reply-title">${isRejected ? '🚫 Fuera de alcance (Solo correcciones)' : '🤖 Respuesta técnica'}</div>
+                    <div class="agent-reply-title">
+                        <span>🤖 Respuesta del Equipo de Agentes</span>
+                    </div>
                     <div>${escapeHtml(report.agent_reply)}</div>
                 </div>
             `
@@ -995,6 +1094,7 @@
                     ${perspectiveBadgeHtml}
                     ${defectBadgeHtml}
                 </div>
+                ${teamWorkingHtml}
                 <div class="report-msg">${escapeHtml(report.message)}</div>
                 <div class="report-meta">
                     <span title="${escapeHtml(report.url || '')}">${escapeHtml(shortUrl)}</span>
@@ -1062,19 +1162,17 @@
         }
 
         const reviewerName = state.reviewer?.name || 'Administrador';
-        const headerSub = state.viaPass
-            ? `👤 Revisor: ${escapeHtml(reviewerName)} · Modo pase activo`
-            : `👤 Revisor: ${escapeHtml(reviewerName)}`;
+        const headerSub = `Equipo de agentes IA para Eladora · Sesión de ${escapeHtml(reviewerName)}`;
         const revokeBtnHtml = state.viaPass
-            ? `<button type="button" class="revoke-btn" data-qa-action="revoke-pass" title="Desactivar pase QA en este navegador">🔒 Salir de modo QA</button>`
+            ? `<button type="button" class="revoke-btn" data-qa-action="revoke-pass" title="Desactivar pase QA en este navegador">🔒 Salir</button>`
             : '';
 
         const panelHtml = state.isOpen
             ? `
-                <div class="panel" role="dialog" aria-label="Bot de Revisión QA">
+                <div class="panel" role="dialog" aria-label="Bot de Asistencia & Cambios Eladora">
                     <div class="panel-header">
                         <div class="panel-title-wrap">
-                            <div class="panel-title">🛠️ Bot QA Eladora</div>
+                            <div class="panel-title">🤖 Asistente de Cambios Eladora</div>
                             <div class="panel-sub">${headerSub}</div>
                         </div>
                         <div class="header-actions">
@@ -1084,10 +1182,10 @@
                     </div>
                     <div class="tabs">
                         <button type="button" class="tab-btn ${state.activeTab === 'new' ? 'active' : ''}" data-qa-action="tab-new">
-                            Nuevo Reporte
+                            Pedir Cambios
                         </button>
                         <button type="button" class="tab-btn ${state.activeTab === 'list' ? 'active' : ''}" data-qa-action="tab-list">
-                            Mis Reportes ${totalBadgeCount > 0 ? `<span class="tab-count">${totalBadgeCount}</span>` : ''}
+                            Mis Solicitudes ${totalBadgeCount > 0 ? `<span class="tab-count">${totalBadgeCount}</span>` : ''}
                         </button>
                     </div>
                     ${state.activeTab === 'new' ? renderNewTab() : renderListTab()}
@@ -1122,12 +1220,44 @@
                     50% { opacity: 0.85; transform: scale(1.04); }
                 }
                 .panel {
-                    width: 400px; max-width: calc(100vw - 24px); max-height: calc(100vh - 96px);
+                    width: 440px; max-width: calc(100vw - 24px); max-height: calc(100vh - 96px);
                     display: flex; flex-direction: column;
                     background: #ffffff; color: #0f172a;
                     border: 1px solid #cbd5e1; border-radius: 16px;
                     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
                     overflow: hidden;
+                }
+                .greeting-card {
+                    background: #fdfbf7; border: 1px solid #ede8de; border-radius: 10px; padding: 10px 12px;
+                }
+                .greeting-title { font-size: 13px; font-weight: 700; color: #3e362e; }
+                .greeting-desc { font-size: 11px; color: #7e766c; margin-top: 3px; line-height: 1.4; }
+                .team-banner {
+                    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px;
+                    display: flex; flex-direction: column; gap: 6px;
+                }
+                .team-banner-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+                .team-banner-title { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #1e293b; }
+                .team-dot { width: 7px; height: 7px; border-radius: 9999px; background: #10b981; box-shadow: 0 0 0 2px #d1fae5; }
+                .team-badge { font-size: 10px; font-weight: 700; color: #4338ca; background: #e0e7ff; padding: 2px 6px; border-radius: 9999px; }
+                .team-banner-sub { font-size: 10px; color: #64748b; line-height: 1.35; }
+                .team-chips-grid {
+                    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 2px;
+                }
+                .agent-chip {
+                    display: flex; align-items: center; gap: 6px; background: #ffffff;
+                    border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 7px;
+                    transition: border-color 0.15s ease, transform 0.15s ease;
+                }
+                .agent-chip:hover { border-color: #cbd5e1; transform: translateY(-1px); }
+                .agent-chip-icon { font-size: 14px; flex-shrink: 0; }
+                .agent-chip-info { display: flex; flex-direction: column; min-width: 0; }
+                .agent-chip-name {
+                    font-size: 10px; font-weight: 700; color: #0f172a; white-space: nowrap;
+                    overflow: hidden; text-overflow: ellipsis;
+                }
+                .agent-chip-role {
+                    font-size: 9px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
                 }
                 .panel-header {
                     display: flex; align-items: center; justify-content: space-between;
@@ -1243,6 +1373,10 @@
                 .perspective-chip {
                     display: inline-block; font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 7px;
                 }
+                .team-working-notice {
+                    display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #1e3a8a;
+                    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 8px;
+                }
                 .chip-designer { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
                 .chip-student { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
                 .chip-admin { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
@@ -1284,7 +1418,7 @@
             <div class="wrap">
                 ${panelHtml}
                 <button type="button" class="fab" data-qa-action="toggle-open">
-                    <span>🛠️ Bot QA</span>
+                    <span>✨ Pedir Cambios / Bot</span>
                     ${badgeHtml}
                 </button>
             </div>
