@@ -37,7 +37,7 @@ class CrmWorkflowService
 
         // Determine count for sequence
         $count = match ($type) {
-            'order' => CrmOrder::whereYear('created_at', $year)->count() + 1,
+            'order' => CrmOrder::withTrashed()->whereYear('created_at', $year)->count() + 1,
             'quotation' => Quotation::whereYear('created_at', $year)->count() + 1,
             'purchase' => CrmPurchase::whereYear('created_at', $year)->count() + 1,
             'payment' => CrmCustomerPayment::whereYear('created_at', $year)->count() + 1,
@@ -59,7 +59,7 @@ class CrmWorkflowService
     private function folioExists(string $type, string $folio): bool
     {
         return match ($type) {
-            'order' => CrmOrder::where('folio', $folio)->exists(),
+            'order' => CrmOrder::withTrashed()->where('folio', $folio)->exists(),
             'quotation' => Quotation::where('folio', $folio)->exists(),
             'purchase' => CrmPurchase::where('folio', $folio)->exists(),
             'payment' => CrmCustomerPayment::where('folio', $folio)->exists(),

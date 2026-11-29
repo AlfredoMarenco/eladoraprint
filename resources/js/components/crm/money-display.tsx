@@ -17,12 +17,12 @@ export function MoneyDisplay({
 }: Props) {
     const num = typeof amount === 'number' ? amount : parseFloat(String(amount ?? '0')) || 0;
 
-    const formatted = new Intl.NumberFormat('es-MX', {
-        style: 'currency',
-        currency: currency || 'MXN',
+    // Format strictly as $X,XXX.XX so it is always formatted as desired in Mexico ($ at front, comma for thousands, period for decimals)
+    const formattedNumber = Math.abs(num).toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-    }).format(Math.abs(num));
+    });
+    const formatted = `$${formattedNumber}`;
 
     const sign = num < 0 ? '-' : (showSign && num > 0 ? '+' : '');
 

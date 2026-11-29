@@ -30,3 +30,11 @@ export function formatCrmDate(
         return dateStr || '';
     }
 }
+
+export function formatMoney(amount: number | string | null | undefined): string {
+    const num = typeof amount === 'number' ? amount : parseFloat(String(amount ?? '0')) || 0;
+    return `$${Math.abs(num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+}
