@@ -27,8 +27,8 @@
             }
         </style>
 
-        <link rel="icon" href="/images/logo.png" type="image/png">
-        <link rel="apple-touch-icon" href="/images/logo.png">
+        <link rel="icon" href="/images/app-icon-192.png" type="image/png">
+        <link rel="apple-touch-icon" href="/images/app-icon-512.png">
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="theme-color" content="#1C1917">
         <meta name="apple-mobile-web-app-capable" content="yes">
