@@ -45,7 +45,7 @@ export default function ClientsEdit({ client }: Props) {
                             </Button>
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl font-bold text-foreground tracking-tight">
                                 Editar Ficha de Cliente
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">

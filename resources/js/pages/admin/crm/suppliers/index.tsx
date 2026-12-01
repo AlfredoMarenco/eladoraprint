@@ -125,7 +125,7 @@ export default function SuppliersIndex({ suppliers, filters }: Props) {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                             {currentType === 'online' ? 'Páginas de Compra en Línea' : 'Directorio de Proveedores y Tiendas Online'}
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5">
@@ -351,7 +351,7 @@ export default function SuppliersIndex({ suppliers, filters }: Props) {
                 {showModal && (
                     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
                         <div className="bg-card border border-border w-full max-w-md rounded-2xl shadow-2xl overflow-hidden p-6 animate-in fade-in zoom-in-95">
-                            <h2 className="text-lg font-serif font-bold text-foreground">
+                            <h2 className="text-lg font-bold text-foreground">
                                 {editingSupplier
                                     ? 'Editar Proveedor / Tienda en Línea'
                                     : form.data.supplier_type === 'online'

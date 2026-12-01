@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { formatCrmDate } from '@/lib/utils';
 import { UniverseBadge } from '@/components/crm/universe-badge';
 import { MoneyDisplay } from '@/components/crm/money-display';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -114,7 +115,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                         </Link>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl font-serif font-bold text-foreground">
+                                <h1 className="text-2xl font-bold text-foreground">
                                     {quotation.folio}
                                 </h1>
                                 <UniverseBadge universe={quotation.universe} size="sm" />
@@ -123,7 +124,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                                 </span>
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                Versión {quotation.version} • Creada el {quotation.creation_date}
+                                Versión {quotation.version} • Creada el {formatCrmDate(quotation.creation_date)}
                             </p>
                         </div>
                     </div>
@@ -223,7 +224,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                     <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 rounded-xl flex items-center justify-between text-xs print:hidden">
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            <span>Esta cotización fue aceptada y convertida en el pedido <strong>{quotation.converted_order.folio}</strong> el {quotation.converted_at?.slice(0, 10)}. Su versión aprobada se encuentra protegida.</span>
+                            <span>Esta cotización fue aceptada y convertida en el pedido <strong>{quotation.converted_order.folio}</strong> el {formatCrmDate(quotation.converted_at)}. Su versión aprobada se encuentra protegida.</span>
                         </div>
                         <Link href={`/admin/crm-orders/${quotation.converted_order.id}`} className="font-bold underline">
                             Ir al pedido
@@ -237,7 +238,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                     <div className="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-stone-200 pb-6">
                         <div className="space-y-1">
                             <img src="/images/logo.png" alt={company_info.name} className="h-12 sm:h-14 w-auto object-contain mb-1" />
-                            <div className="font-serif text-2xl font-bold tracking-tight text-stone-950">
+                            <div className=" text-2xl font-bold tracking-tight text-stone-950">
                                 {company_info.name}
                             </div>
                             <p className="text-[10px] uppercase tracking-widest font-bold text-[#9A7B4F]">
@@ -261,9 +262,9 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                                     <UniverseBadge universe={quotation.universe} size="sm" />
                                 </div>
                                 <div className="text-[11px] text-stone-600 mt-2 space-y-0.5">
-                                    <div>Fecha: <strong className="text-stone-900">{quotation.creation_date}</strong></div>
+                                    <div>Fecha: <strong className="text-stone-900">{formatCrmDate(quotation.creation_date)}</strong></div>
                                     {quotation.expiration_date && (
-                                        <div>Válida: <strong className="text-stone-900">{quotation.expiration_date}</strong></div>
+                                        <div>Válida: <strong className="text-stone-900">{formatCrmDate(quotation.expiration_date)}</strong></div>
                                     )}
                                     <div>Versión: <strong className="text-stone-900">v{quotation.version}</strong></div>
                                 </div>
@@ -280,7 +281,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                             <span className="text-[10px] font-bold uppercase tracking-widest text-[#9A7B4F] block mb-1">
                                 Preparado Para (Cliente):
                             </span>
-                            <div className="text-xl sm:text-2xl font-serif font-bold text-stone-950 tracking-tight">
+                            <div className="text-xl sm:text-2xl font-bold text-stone-950 tracking-tight">
                                 {quotation.client?.name}
                             </div>
                             {quotation.client?.business_name && (
@@ -298,7 +299,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                             <span className="text-[10px] font-bold uppercase tracking-widest text-[#9A7B4F] block mb-1">
                                 Especificaciones del Proyecto / Pedido:
                             </span>
-                            <div className="text-xl sm:text-2xl font-serif font-bold text-stone-950 tracking-tight">
+                            <div className="text-xl sm:text-2xl font-bold text-stone-950 tracking-tight">
                                 {quotation.project_name}
                             </div>
                             {quotation.description && (
@@ -427,7 +428,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
 
                                 <div className="flex justify-between items-baseline text-base font-bold pt-2.5 border-t border-stone-300 text-stone-950">
                                     <span>TOTAL{withTax ? ' C/IVA' : ' S/IVA'}:</span>
-                                    <span className="text-stone-950 font-serif text-2xl font-bold">
+                                    <span className="text-stone-950 text-2xl font-bold">
                                         <MoneyDisplay amount={calculatedTotal} />
                                     </span>
                                 </div>

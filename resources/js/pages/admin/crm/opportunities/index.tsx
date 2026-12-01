@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { formatCrmDate } from '@/lib/utils';
 import { UniverseSelector } from '@/components/crm/universe-selector';
 import { UniverseBadge } from '@/components/crm/universe-badge';
 import { StatusBadge } from '@/components/crm/status-badge';
@@ -99,7 +100,7 @@ export default function OpportunitiesIndex({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                                 Oportunidades & Embudo
                             </h1>
                             <UniverseBadge universe={filters.universe} size="sm" />
@@ -208,7 +209,7 @@ export default function OpportunitiesIndex({
                                                         {item.next_followup_date && (
                                                             <div className="text-[10px] text-muted-foreground flex items-center gap-1">
                                                                 <Calendar className="w-3 h-3 text-amber-600" />
-                                                                <span>Seguimiento: {item.next_followup_date}</span>
+                                                                <span>Seguimiento: {formatCrmDate(item.next_followup_date)}</span>
                                                             </div>
                                                         )}
 
@@ -319,7 +320,7 @@ export default function OpportunitiesIndex({
                                                         <StatusBadge type="priority" status={opp.priority} size="sm" />
                                                     </td>
                                                     <td className="py-3 px-4 text-xs text-muted-foreground">
-                                                        {opp.next_followup_date || 'Sin programar'}
+                                                        {formatCrmDate(opp.next_followup_date) || 'Sin programar'}
                                                     </td>
                                                     <td className="py-3 px-4 text-right font-bold text-primary">
                                                         <MoneyDisplay amount={opp.estimated_amount || 0} />
@@ -362,7 +363,7 @@ export default function OpportunitiesIndex({
                 <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Registrar Nueva Oportunidad</DialogTitle>
+                            <DialogTitle className=" text-lg">Registrar Nueva Oportunidad</DialogTitle>
                             <DialogDescription>
                                 Añade un prospecto al embudo comercial de Eladora.
                             </DialogDescription>

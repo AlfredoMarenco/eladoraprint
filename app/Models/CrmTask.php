@@ -28,8 +28,8 @@ class CrmTask extends Model
     ];
 
     protected $casts = [
-        'start_date' => 'date',
-        'due_date' => 'date',
+        'start_date' => 'date:Y-m-d',
+        'due_date' => 'date:Y-m-d',
         'completed_at' => 'datetime',
     ];
 

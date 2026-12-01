@@ -32,9 +32,9 @@ class Opportunity extends Model
     ];
 
     protected $casts = [
-        'entry_date' => 'date',
-        'last_contact_date' => 'date',
-        'next_followup_date' => 'date',
+        'entry_date' => 'date:Y-m-d',
+        'last_contact_date' => 'date:Y-m-d',
+        'next_followup_date' => 'date:Y-m-d',
         'estimated_amount' => 'decimal:2',
     ];
 

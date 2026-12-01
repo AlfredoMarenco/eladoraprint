@@ -96,7 +96,7 @@ export default function QuotationsCreate({ clients, selected_client_id, default_
                             </Button>
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl font-bold text-foreground tracking-tight">
                                 Crear Nueva Cotización
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">
@@ -299,7 +299,7 @@ export default function QuotationsCreate({ clients, selected_client_id, default_
 
                                     <div className="flex justify-between text-base font-bold pt-2 border-t border-border/40 text-foreground">
                                         <span>Total Cotizado:</span>
-                                        <span className="text-primary font-serif text-lg"><MoneyDisplay amount={totalAmount} /></span>
+                                        <span className="text-primary text-lg"><MoneyDisplay amount={totalAmount} /></span>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/20 text-xs">

@@ -92,7 +92,7 @@ export default function OrdersCreate({
                             </Link>
                         </Button>
                         <div>
-                            <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl font-bold text-foreground tracking-tight">
                                 Registrar Pedido Directo
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">

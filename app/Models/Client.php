@@ -25,7 +25,7 @@ class Client extends Model
     ];
 
     protected $casts = [
-        'first_contact_at' => 'date',
+        'first_contact_at' => 'date:Y-m-d',
     ];
 
     public function opportunities(): HasMany

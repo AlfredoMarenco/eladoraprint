@@ -24,7 +24,7 @@ class CrmDashboardController extends Controller
     public function index(Request $request): Response
     {
         $universe = $request->query('universe', 'all'); // 'all', 'print', 'studio', 'moments'
-        $period = $request->query('period', 'month'); // 'month', 'quarter', 'year', 'all'
+        $period = $request->query('period', 'all'); // 'all', 'month', 'quarter', 'year'
 
         $dateRange = match ($period) {
             'quarter' => [Carbon::now()->startOfQuarter()->toDateString(), Carbon::now()->endOfQuarter()->toDateString()],
@@ -41,7 +41,7 @@ class CrmDashboardController extends Controller
 
         // Active Orders
         $activeOrdersCount = (clone $orderQuery)
-            ->whereNotIn('commercial_status', ['cerrado', 'cancelado'])
+            ->whereNotIn('commercial_status', ['cerrado', 'cancelado', 'entregado'])
             ->whereNotIn('operating_status', ['entregado'])
             ->count();
 
@@ -68,39 +68,41 @@ class CrmDashboardController extends Controller
             ->where('status', 'sent')
             ->count();
 
-        // Upcoming deliveries (next 7 days)
+        // Upcoming deliveries (all active orders, closest date first)
         $today = Carbon::today()->toDateString();
-        $nextWeek = Carbon::today()->addDays(7)->toDateString();
 
         $upcomingDeliveries = (clone $orderQuery)
-            ->whereNotNull('delivery_agreed_at')
-            ->whereBetween('delivery_agreed_at', [$today, $nextWeek])
-            ->whereNotIn('operating_status', ['entregado', 'cerrado'])
+            ->whereNotIn('commercial_status', ['cerrado', 'cancelado', 'entregado'])
+            ->whereNotIn('operating_status', ['entregado'])
             ->with('client')
-            ->orderBy('delivery_agreed_at')
-            ->limit(8)
+            ->orderByRaw('CASE WHEN delivery_agreed_at IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('delivery_agreed_at', 'asc')
             ->get();
 
         $upcomingDeliveriesCount = $upcomingDeliveries->count();
 
-        // Overdue tasks
+        // Overdue tasks (only for active orders, never delivered/closed/cancelled)
         $taskQuery = CrmTask::query()
             ->whereIn('status', ['pending', 'in_progress'])
-            ->where('due_date', '<', $today);
-
-        if ($universe !== 'all') {
-            $taskQuery->whereHas('order', fn ($q) => $q->where('universe', $universe));
-        }
+            ->where('due_date', '<', $today)
+            ->whereHas('order', function ($q) use ($universe) {
+                if ($universe !== 'all') {
+                    $q->where('universe', $universe);
+                }
+                $q->whereNotIn('commercial_status', ['cerrado', 'cancelado', 'entregado'])
+                    ->whereNotIn('operating_status', ['entregado']);
+            });
 
         $overdueTasksCount = $taskQuery->count();
         $priorityTasks = $taskQuery->with(['order.client', 'assignedUser'])
             ->orderBy('due_date')
-            ->limit(6)
+            ->limit(10)
             ->get();
 
         // Blocked orders
         $blockedOrders = (clone $orderQuery)
             ->where('operating_status', 'bloqueado')
+            ->whereNotIn('commercial_status', ['cerrado', 'cancelado', 'entregado'])
             ->with('client')
             ->get();
 

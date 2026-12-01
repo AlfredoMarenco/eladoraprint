@@ -48,7 +48,8 @@ export function UniverseBadge({ universe, showIcon = true, size = 'md', classNam
 
     return (
         <span
-            className={`inline-flex items-center rounded-full border transition-all shadow-xs ${current.classes} ${sizeClasses} ${className}`}
+            translate="no"
+            className={`notranslate inline-flex items-center rounded-full border transition-all shadow-xs ${current.classes} ${sizeClasses} ${className}`}
         >
             {showIcon && <Icon className={size === 'sm' ? 'w-3 h-3' : 'w-3.5 h-3.5'} />}
             <span>{current.label}</span>

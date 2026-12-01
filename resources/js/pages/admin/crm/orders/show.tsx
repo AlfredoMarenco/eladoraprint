@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { formatCrmDate } from '@/lib/utils';
 import { UniverseBadge } from '@/components/crm/universe-badge';
 import { StatusBadge } from '@/components/crm/status-badge';
 import { MoneyDisplay } from '@/components/crm/money-display';
@@ -275,38 +276,44 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
 
     return (
         <>
-            <Head title={`Pedido ${order.folio} - Eladora CRM`} />
+            <Head title={`${order.project_name} - Eladora CRM`} />
 
             <div className="flex flex-col gap-6 p-6 w-full">
-                {/* Header with Folio, Client, Universe, and Quick Status Changers */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-border/50">
-                    <div className="flex items-center gap-3">
-                        <Link href="/admin/crm-orders">
+                {/* Header with Project Name, Client, Delivery Date, and Status Tags */}
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-3 border-b border-border/50">
+                    <div className="flex items-start gap-3">
+                        <Link href="/admin/crm-orders" className="mt-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                 <ArrowLeft className="w-4 h-4" />
                             </Button>
                         </Link>
-                        <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground">
-                                    {order.folio}
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+                                    {order.project_name}
                                 </h1>
+                                <span translate="no" className="notranslate font-mono text-xs font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border/60">
+                                    {order.folio}
+                                </span>
                                 <UniverseBadge universe={order.universe} size="sm" />
-                                <StatusBadge type="operating" status={order.operating_status} size="sm" />
-                                <StatusBadge type="financial" status={financial_summary.financial_status} size="sm" />
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                                <span className="font-semibold text-foreground">{order.project_name}</span>
-                                <span>•</span>
-                                <Link href={`/admin/clients/${order.client_id}`} className="hover:underline text-primary">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+                                <Link href={`/admin/clients/${order.client_id}`} className="font-semibold text-primary hover:underline">
                                     {order.client?.name}
                                 </Link>
                                 {order.delivery_agreed_at && (
                                     <>
                                         <span>•</span>
-                                        <span className="font-semibold text-foreground">Entrega: {order.delivery_agreed_at}</span>
+                                        <span className="font-medium text-foreground">
+                                            Entrega: {formatCrmDate(order.delivery_agreed_at)}
+                                        </span>
                                     </>
                                 )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                                <StatusBadge type="operating" status={order.operating_status} size="sm" />
+                                <StatusBadge type="commercial" status={order.commercial_status} size="sm" />
+                                <StatusBadge type="financial" status={financial_summary.financial_status} size="sm" />
                             </div>
                         </div>
                     </div>
@@ -422,7 +429,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <CardTitle className="text-xs text-muted-foreground uppercase">Importe Aprobado</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-serif font-bold text-foreground">
+                                    <div className="text-2xl font-bold text-foreground">
                                         <MoneyDisplay amount={financial_summary.approved_amount} />
                                     </div>
                                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -436,7 +443,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <CardTitle className="text-xs text-muted-foreground uppercase">Total Cobrado</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-serif font-bold text-emerald-700 dark:text-emerald-400">
+                                    <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                                         <MoneyDisplay amount={financial_summary.total_collected} />
                                     </div>
                                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -450,7 +457,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <CardTitle className="text-xs text-muted-foreground uppercase">Saldo por Cobrar</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className={`text-2xl font-serif font-bold ${
+                                    <div className={`text-2xl font-bold ${
                                         financial_summary.balance_due > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'
                                     }`}>
                                         <MoneyDisplay amount={financial_summary.balance_due} />
@@ -466,7 +473,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <CardTitle className="text-xs text-muted-foreground uppercase">Utilidad Estimada</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-serif font-bold text-primary">
+                                    <div className="text-2xl font-bold text-primary">
                                         <MoneyDisplay amount={financial_summary.estimated_profit} />
                                     </div>
                                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -551,19 +558,19 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <div className="pt-2 border-t border-border/40 space-y-1.5">
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">Solicitado:</span>
-                                            <span className="font-semibold">{order.requested_at}</span>
+                                            <span className="font-semibold">{formatCrmDate(order.requested_at) || '-'}</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">Inicio de diseño:</span>
-                                            <span className="font-semibold">{order.start_planned_at || '-'}</span>
+                                            <span className="font-semibold">{formatCrmDate(order.start_planned_at) || '-'}</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">Fecha Límite Taller:</span>
-                                            <span className="font-semibold">{order.internal_deadline_at || '-'}</span>
+                                            <span className="font-semibold">{formatCrmDate(order.internal_deadline_at) || '-'}</span>
                                         </div>
                                         <div className="flex justify-between text-primary font-bold">
                                             <span>Entrega acordada:</span>
-                                            <span>{order.delivery_agreed_at || 'Sin fecha acordada'}</span>
+                                            <span>{formatCrmDate(order.delivery_agreed_at) || 'Sin fecha acordada'}</span>
                                         </div>
                                     </div>
 
@@ -652,7 +659,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                                 {task.due_date && (
                                                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                         <Clock className="w-3.5 h-3.5" />
-                                                        <span>{task.due_date}</span>
+                                                        <span>{formatCrmDate(task.due_date)}</span>
                                                     </span>
                                                 )}
                                             </div>
@@ -675,19 +682,19 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 rounded-xl bg-muted/20 border border-border/50">
                                 <div>
                                     <span className="text-xs text-muted-foreground block">1. Solicitud inicial</span>
-                                    <div className="font-bold text-sm text-foreground mt-0.5">{order.requested_at}</div>
+                                    <div className="font-bold text-sm text-foreground mt-0.5">{formatCrmDate(order.requested_at) || 'Sin fecha'}</div>
                                 </div>
                                 <div>
                                     <span className="text-xs text-muted-foreground block">2. Inicio previsto taller</span>
-                                    <div className="font-bold text-sm text-foreground mt-0.5">{order.start_planned_at || 'Sin fecha'}</div>
+                                    <div className="font-bold text-sm text-foreground mt-0.5">{formatCrmDate(order.start_planned_at) || 'Sin fecha'}</div>
                                 </div>
                                 <div>
                                     <span className="text-xs text-muted-foreground block">3. Límite interno calidad</span>
-                                    <div className="font-bold text-sm text-foreground mt-0.5">{order.internal_deadline_at || 'Sin fecha'}</div>
+                                    <div className="font-bold text-sm text-foreground mt-0.5">{formatCrmDate(order.internal_deadline_at) || 'Sin fecha'}</div>
                                 </div>
                                 <div>
                                     <span className="text-xs font-bold text-primary block">4. Entrega acordada</span>
-                                    <div className="font-bold text-base text-primary mt-0.5">{order.delivery_agreed_at || 'Sin fecha'}</div>
+                                    <div className="font-bold text-base text-primary mt-0.5">{formatCrmDate(order.delivery_agreed_at) || 'Sin fecha'}</div>
                                 </div>
                             </div>
 
@@ -701,7 +708,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                         <div key={t.id} className="p-3 flex items-center justify-between text-xs hover:bg-muted/20">
                                             <span className="font-medium text-foreground">{t.title}</span>
                                             <div className="flex items-center gap-3">
-                                                <span className="text-muted-foreground">{t.due_date || 'Sin fecha'}</span>
+                                                <span className="text-muted-foreground">{formatCrmDate(t.due_date) || 'Sin fecha'}</span>
                                                 <StatusBadge type="operating" status={t.status === 'completed' ? 'entregado' : (t.status === 'blocked' ? 'bloqueado' : 'en_produccion')} size="sm" />
                                             </div>
                                         </div>
@@ -796,7 +803,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
 
                                         {appr.approved_by_name && (
                                             <div className="text-[11px] text-emerald-700 font-medium">
-                                                Aprobado formalmente por: <strong>{appr.approved_by_name}</strong> el {appr.responded_at?.slice(0, 10)}
+                                                Aprobado formalmente por: <strong>{appr.approved_by_name}</strong> el {formatCrmDate(appr.responded_at)}
                                             </div>
                                         )}
 
@@ -955,25 +962,25 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-muted/20 border border-border/50 mb-4">
                                         <div>
                                             <div className="text-xs text-muted-foreground">Costos Estimados</div>
-                                            <div className="text-lg font-bold font-serif mt-0.5">
+                                            <div className="text-lg font-bold mt-0.5">
                                                 <MoneyDisplay amount={financial_summary.estimated_costs} />
                                             </div>
                                         </div>
                                         <div>
                                             <div className="text-xs text-muted-foreground">Costos Reales</div>
-                                            <div className="text-lg font-bold font-serif mt-0.5">
+                                            <div className="text-lg font-bold mt-0.5">
                                                 <MoneyDisplay amount={financial_summary.real_costs} />
                                             </div>
                                         </div>
                                         <div>
                                             <div className="text-xs text-muted-foreground">Utilidad Estimada</div>
-                                            <div className="text-lg font-bold font-serif text-emerald-700 dark:text-emerald-400 mt-0.5">
+                                            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
                                                 <MoneyDisplay amount={financial_summary.estimated_profit} />
                                             </div>
                                         </div>
                                         <div>
                                             <div className="text-xs text-muted-foreground">Margen Estimado</div>
-                                            <div className="text-lg font-bold font-serif text-primary mt-0.5">
+                                            <div className="text-lg font-bold text-primary mt-0.5">
                                                 {financial_summary.estimated_margin_percent}%
                                             </div>
                                         </div>
@@ -1024,7 +1031,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                                                 order.payments.map((p) => (
                                                     <tr key={p.id} className={p.is_reversal ? 'bg-red-50/40 text-red-800' : ''}>
                                                         <td className="py-3 px-4 font-mono font-bold text-xs">{p.folio}</td>
-                                                        <td className="py-3 px-4 text-xs text-muted-foreground">{p.payment_date}</td>
+                                                        <td className="py-3 px-4 text-xs text-muted-foreground">{formatCrmDate(p.payment_date)}</td>
                                                         <td className="py-3 px-4 capitalize text-xs font-medium">{p.concept}</td>
                                                         <td className="py-3 px-4 capitalize text-xs">{p.payment_method}</td>
                                                         <td className="py-3 px-4 text-xs text-muted-foreground">{p.reference || '-'}</td>
@@ -1096,7 +1103,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={taskModalOpen} onOpenChange={setTaskModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Añadir Tarea Operativa</DialogTitle>
+                            <DialogTitle className=" text-lg">Añadir Tarea Operativa</DialogTitle>
                             <DialogDescription>Añade una actividad a la producción de este pedido.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={submitTask} className="space-y-3.5 pt-2">
@@ -1177,7 +1184,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={paymentModalOpen} onOpenChange={setPaymentModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Registrar Pago de Cliente</DialogTitle>
+                            <DialogTitle className=" text-lg">Registrar Pago de Cliente</DialogTitle>
                             <DialogDescription>Aplica un anticipo o liquidación a este pedido.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={submitPayment} className="space-y-3.5 pt-2">
@@ -1272,7 +1279,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg text-red-600">Revertir Movimiento de Pago</DialogTitle>
+                            <DialogTitle className=" text-lg text-red-600">Revertir Movimiento de Pago</DialogTitle>
                             <DialogDescription>
                                 Esta acción genera un registro auditable de reversión sin borrar el historial.
                             </DialogDescription>
@@ -1302,7 +1309,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={approvalModalOpen} onOpenChange={setApprovalModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Registrar Revisión para Cliente</DialogTitle>
+                            <DialogTitle className=" text-lg">Registrar Revisión para Cliente</DialogTitle>
                             <DialogDescription>Envío de propuesta, maqueta o prueba de impresión.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={submitApproval} className="space-y-3.5 pt-2">
@@ -1371,7 +1378,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={editApprovalModalOpen} onOpenChange={setEditApprovalModalOpen}>
                     <DialogContent className="max-w-lg">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Editar Registro de Revisión y Aprobación</DialogTitle>
+                            <DialogTitle className=" text-lg">Editar Registro de Revisión y Aprobación</DialogTitle>
                             <DialogDescription>Modifica los datos de la propuesta, enlace, estado o feedback del cliente.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={submitEditApproval} className="space-y-3.5 pt-2">
@@ -1496,7 +1503,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={purchaseModalOpen} onOpenChange={setPurchaseModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg">Registrar Compra / Insumo Externo</DialogTitle>
+                            <DialogTitle className=" text-lg">Registrar Compra / Insumo Externo</DialogTitle>
                             <DialogDescription>Gasto o compromiso con proveedor asignado a este pedido.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={submitPurchase} className="space-y-3.5 pt-2">
@@ -1583,7 +1590,7 @@ export default function CrmOrdersShow({ order, financial_summary, suppliers, use
                 <Dialog open={blockedModalOpen} onOpenChange={setBlockedModalOpen}>
                     <DialogContent className="max-w-md">
                         <DialogHeader>
-                            <DialogTitle className="font-serif text-lg text-red-600">Pausar o Bloquear Pedido</DialogTitle>
+                            <DialogTitle className=" text-lg text-red-600">Pausar o Bloquear Pedido</DialogTitle>
                             <DialogDescription>
                                 Indica la causa del bloqueo (ej. esperando respuesta del cliente sobre textos, insumo agotado en proveedor).
                             </DialogDescription>
@@ -1617,7 +1624,7 @@ CrmOrdersShow.layout = (page: any) => {
         <AppLayout
             breadcrumbs={[
                 { title: 'Pedidos', href: '/admin/crm-orders' },
-                { title: order?.folio || 'Pedido', href: order?.id ? `/admin/crm-orders/${order.id}` : '/admin/crm-orders' },
+                { title: order?.project_name || order?.folio || 'Pedido', href: order?.id ? `/admin/crm-orders/${order.id}` : '/admin/crm-orders' },
             ]}
         >
             {page}

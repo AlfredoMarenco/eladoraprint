@@ -140,7 +140,7 @@ export function AppSidebar() {
                             >
                                 <AppLogo />
                                 <div className="flex flex-col gap-0.5 leading-none">
-                                    <span className="font-serif font-bold text-base tracking-tight">Eladora</span>
+                                    <span className=" font-bold text-base tracking-tight">Eladora</span>
                                     <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-sans">Operations CRM</span>
                                 </div>
                             </SidebarMenuButton>
@@ -198,7 +198,7 @@ export function AppSidebar() {
                                 <Laptop className="w-5 h-5" />
                             </div>
                             <div>
-                                <h3 className="font-serif font-bold text-base text-foreground">
+                                <h3 className=" font-bold text-base text-foreground">
                                     Instalar Eladora CRM como App
                                 </h3>
                                 <p className="text-xs text-muted-foreground">

@@ -52,7 +52,7 @@ export default function ClientsIndex({ clients, filters }: Props) {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                             Directorio de Clientes
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5">

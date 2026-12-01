@@ -71,7 +71,7 @@ export default function CrmDashboard({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                                 Centro de Control Eladora
                             </h1>
                             <UniverseBadge universe={filters.universe} size="sm" />
@@ -156,7 +156,7 @@ export default function CrmDashboard({
                             <PackageCheck className="h-4 w-4 text-emerald-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold font-serif">{kpis.active_orders}</div>
+                            <div className="text-2xl font-bold">{kpis.active_orders}</div>
                             <p className="text-xs text-muted-foreground mt-0.5">En producción y entrega</p>
                         </CardContent>
                     </Card>
@@ -169,8 +169,8 @@ export default function CrmDashboard({
                             <Calendar className="h-4 w-4 text-blue-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold font-serif">{kpis.upcoming_deliveries}</div>
-                            <p className="text-xs text-muted-foreground mt-0.5">Dentro de los próximos 7 días</p>
+                            <div className="text-2xl font-bold">{kpis.upcoming_deliveries}</div>
+                            <p className="text-xs text-muted-foreground mt-0.5">Pedidos pendientes por entregar</p>
                         </CardContent>
                     </Card>
 
@@ -182,7 +182,7 @@ export default function CrmDashboard({
                             <DollarSign className="h-4 w-4 text-emerald-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold font-serif text-emerald-700 dark:text-emerald-400">
+                            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                                 <MoneyDisplay amount={kpis.total_collected} />
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">Recibido en el periodo</p>
@@ -197,7 +197,7 @@ export default function CrmDashboard({
                             <TrendingUp className="h-4 w-4 text-amber-600" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold font-serif text-amber-700 dark:text-amber-400">
+                            <div className="text-2xl font-bold text-amber-700 dark:text-amber-400">
                                 <MoneyDisplay amount={kpis.balance_due} />
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">Anticipo pte: <MoneyDisplay amount={kpis.pending_advance} /></p>
@@ -255,7 +255,7 @@ export default function CrmDashboard({
                         <CardHeader className="flex flex-row items-center justify-between pb-3">
                             <div>
                                 <CardTitle className="text-base font-semibold">Próximas Entregas de Pedidos</CardTitle>
-                                <CardDescription>Compromisos agendados con clientes</CardDescription>
+                                <CardDescription>Todos los pedidos activos ordenados por fecha más próxima</CardDescription>
                             </div>
                             <Link href="/admin/crm-orders">
                                 <Button variant="ghost" size="sm" className="gap-1 h-7 text-xs">
@@ -267,32 +267,33 @@ export default function CrmDashboard({
                         <CardContent className="space-y-3">
                             {upcoming_deliveries.length === 0 ? (
                                 <div className="text-center py-8 text-sm text-muted-foreground">
-                                    No hay entregas programadas en los próximos 7 días.
+                                    No hay entregas pendientes registradas.
                                 </div>
                             ) : (
                                 upcoming_deliveries.map((order) => (
-                                    <div
+                                    <Link
                                         key={order.id}
+                                        href={`/admin/crm-orders/${order.id}`}
                                         className="flex items-center justify-between p-3 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors"
                                     >
                                         <div className="flex flex-col min-w-0 pr-2">
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-mono text-xs font-bold text-foreground">
+                                            <span className="font-semibold text-sm text-foreground truncate">{order.project_name}</span>
+                                            <div className="flex items-center gap-2 mt-0.5">
+                                                <span translate="no" className="notranslate font-mono text-[11px] font-medium text-muted-foreground">
                                                     {order.folio}
                                                 </span>
                                                 <UniverseBadge universe={order.universe} size="sm" showIcon={false} />
+                                                <span className="text-xs text-muted-foreground truncate">{order.client?.name}</span>
                                             </div>
-                                            <span className="font-medium text-sm truncate mt-0.5">{order.project_name}</span>
-                                            <span className="text-xs text-muted-foreground truncate">{order.client?.name}</span>
                                         </div>
 
                                         <div className="flex flex-col items-end shrink-0 gap-1">
                                             <span className="text-xs font-semibold text-primary">
-                                                {formatCrmDate(order.delivery_agreed_at)}
+                                                {formatCrmDate(order.delivery_agreed_at) || 'Sin fecha'}
                                             </span>
                                             <StatusBadge type="operating" status={order.operating_status} size="sm" />
                                         </div>
-                                    </div>
+                                    </Link>
                                 ))
                             )}
                         </CardContent>
@@ -368,7 +369,7 @@ export default function CrmDashboard({
                                     </div>
                                     <div className="mt-3">
                                         <div className="text-xs text-muted-foreground">Total Aprobado</div>
-                                        <div className="text-xl font-bold font-serif text-emerald-900 dark:text-emerald-100">
+                                        <div className="text-xl font-bold text-emerald-900 dark:text-emerald-100">
                                             <MoneyDisplay amount={universe_financials.print?.total_approved} />
                                         </div>
                                     </div>
@@ -390,7 +391,7 @@ export default function CrmDashboard({
                                     </div>
                                     <div className="mt-3">
                                         <div className="text-xs text-muted-foreground">Total Aprobado</div>
-                                        <div className="text-xl font-bold font-serif text-indigo-900 dark:text-indigo-100">
+                                        <div className="text-xl font-bold text-indigo-900 dark:text-indigo-100">
                                             <MoneyDisplay amount={universe_financials.studio?.total_approved} />
                                         </div>
                                     </div>
@@ -412,7 +413,7 @@ export default function CrmDashboard({
                                     </div>
                                     <div className="mt-3">
                                         <div className="text-xs text-muted-foreground">Total Aprobado</div>
-                                        <div className="text-xl font-bold font-serif text-rose-900 dark:text-rose-100">
+                                        <div className="text-xl font-bold text-rose-900 dark:text-rose-100">
                                             <MoneyDisplay amount={universe_financials.moments?.total_approved} />
                                         </div>
                                     </div>

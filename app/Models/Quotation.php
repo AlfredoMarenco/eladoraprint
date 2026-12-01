@@ -44,10 +44,10 @@ class Quotation extends Model
         'discount' => 'decimal:2',
         'total_amount' => 'decimal:2',
         'advance_required' => 'decimal:2',
-        'creation_date' => 'date',
-        'sent_date' => 'date',
-        'expiration_date' => 'date',
-        'accepted_date' => 'date',
+        'creation_date' => 'date:Y-m-d',
+        'sent_date' => 'date:Y-m-d',
+        'expiration_date' => 'date:Y-m-d',
+        'accepted_date' => 'date:Y-m-d',
         'converted_at' => 'datetime',
     ];
 

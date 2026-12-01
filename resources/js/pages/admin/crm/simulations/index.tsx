@@ -149,7 +149,7 @@ export default function SimulationsIndex({ scenarios, clients }: Props) {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight flex items-center gap-2">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2">
                             <span>Simulador de Cotizaciones</span>
                             <Badge variant="secondary" className="text-xs">Sandbox Experimental</Badge>
                         </h1>
@@ -327,7 +327,7 @@ export default function SimulationsIndex({ scenarios, clients }: Props) {
                     {/* Right Panel: Live Financial Gauges & Indicators (5 cols) */}
                     <div className="lg:col-span-5 space-y-4">
                         <Card className="bg-card border-border/60 shadow-xs p-5">
-                            <h3 className="font-serif font-bold text-foreground text-base pb-3 border-b border-border/40 flex items-center justify-between">
+                            <h3 className=" font-bold text-foreground text-base pb-3 border-b border-border/40 flex items-center justify-between">
                                 <span>Resultados en Tiempo Real</span>
                                 <Badge 
                                     className={`text-xs ${Number(marginPercent) >= 40 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : Number(marginPercent) > 20 ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' : 'bg-rose-500/10 text-rose-500 border-rose-500/20'}`}
@@ -405,7 +405,7 @@ export default function SimulationsIndex({ scenarios, clients }: Props) {
                 <div className="space-y-4 pt-4 border-t border-border/50">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h2 className="text-lg font-serif font-bold text-foreground">Escenarios Guardados</h2>
+                            <h2 className="text-lg font-bold text-foreground">Escenarios Guardados</h2>
                             <p className="text-xs text-muted-foreground">
                                 Carga, compara o convierte directamente un escenario aprobado a una cotización formal para el cliente.
                             </p>
@@ -495,7 +495,7 @@ export default function SimulationsIndex({ scenarios, clients }: Props) {
                 {selectedScenarioForQuotation && (
                     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
                         <div className="bg-card border border-border w-full max-w-md rounded-2xl shadow-2xl overflow-hidden p-6 animate-in fade-in zoom-in-95">
-                            <h2 className="text-lg font-serif font-bold text-foreground">Crear Cotización desde Simulación</h2>
+                            <h2 className="text-lg font-bold text-foreground">Crear Cotización desde Simulación</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 Escenario: <strong className="text-foreground">{selectedScenarioForQuotation.name}</strong> (${selectedScenarioForQuotation.proposed_sale_price})
                             </p>

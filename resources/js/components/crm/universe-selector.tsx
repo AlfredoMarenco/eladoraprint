@@ -41,7 +41,7 @@ export function UniverseSelector({
     };
 
     return (
-        <div className={`inline-flex items-center gap-1 p-1 bg-muted/60 backdrop-blur-xs rounded-xl border border-border/60 ${className}`}>
+        <div translate="no" className={`notranslate inline-flex items-center gap-1 p-1 bg-muted/60 backdrop-blur-xs rounded-xl border border-border/60 ${className}`}>
             {universes.map((u) => {
                 const Icon = u.icon;
                 const isSelected = currentUniverse === u.id;

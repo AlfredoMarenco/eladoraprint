@@ -39,7 +39,7 @@ export default function QuotationsEdit({ quotation, clients }: Props) {
         advance_required: advanceRequired,
         payment_terms: quotation.payment_terms || '',
         estimated_delivery_time: quotation.estimated_delivery_time || '',
-        expiration_date: quotation.expiration_date || '',
+        expiration_date: quotation.expiration_date ? String(quotation.expiration_date).slice(0, 10) : '',
         status: quotation.status || 'draft',
         notes: quotation.notes || '',
     });
@@ -95,7 +95,7 @@ export default function QuotationsEdit({ quotation, clients }: Props) {
                             </Button>
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl font-bold text-foreground tracking-tight">
                                 Editar Cotización {quotation.folio}
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">
@@ -280,7 +280,7 @@ export default function QuotationsEdit({ quotation, clients }: Props) {
 
                                     <div className="flex justify-between text-base font-bold pt-2 border-t border-border/40 text-foreground">
                                         <span>Total:</span>
-                                        <span className="text-primary font-serif text-lg"><MoneyDisplay amount={totalAmount} /></span>
+                                        <span className="text-primary text-lg"><MoneyDisplay amount={totalAmount} /></span>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/20 text-xs">

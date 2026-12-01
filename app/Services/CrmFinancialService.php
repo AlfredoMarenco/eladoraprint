@@ -212,11 +212,11 @@ class CrmFinancialService
         }
 
         if ($startDate) {
-            $ordersQuery->where('requested_at', '>=', $startDate);
+            $ordersQuery->whereRaw('COALESCE(requested_at, DATE(created_at)) >= ?', [$startDate]);
         }
 
         if ($endDate) {
-            $ordersQuery->where('requested_at', '<=', $endDate);
+            $ordersQuery->whereRaw('COALESCE(requested_at, DATE(created_at)) <= ?', [$endDate]);
         }
 
         $orders = $ordersQuery->with(['payments', 'purchases', 'costItems', 'adjustments'])->get();

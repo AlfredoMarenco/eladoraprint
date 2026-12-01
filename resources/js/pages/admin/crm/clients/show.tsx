@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { formatCrmDate } from '@/lib/utils';
 import { UniverseBadge } from '@/components/crm/universe-badge';
 import { StatusBadge } from '@/components/crm/status-badge';
 import { MoneyDisplay } from '@/components/crm/money-display';
@@ -60,7 +61,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                         </Button>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                                <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                                     {client.name}
                                 </h1>
                                 <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
@@ -170,7 +171,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold font-serif text-emerald-700 dark:text-emerald-400">
+                            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                                 <MoneyDisplay amount={total_paid} />
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
@@ -186,7 +187,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className={`text-2xl font-bold font-serif ${
+                            <div className={`text-2xl font-bold ${
                                 (total_balance_due || 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'
                             }`}>
                                 <MoneyDisplay amount={total_balance_due} />
@@ -265,7 +266,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                                                         <StatusBadge type="operating" status={o.operating_status || 'no_iniciado'} size="sm" />
                                                     </td>
                                                     <td className="py-3 px-4 text-xs font-medium text-muted-foreground">
-                                                        {o.delivery_agreed_at ? String(o.delivery_agreed_at) : 'Sin fecha acordada'}
+                                                        {o.delivery_agreed_at ? formatCrmDate(o.delivery_agreed_at) : 'Sin fecha acordada'}
                                                     </td>
                                                     <td className="py-3 px-4 text-right font-medium">
                                                         <MoneyDisplay amount={o.approved_amount} />
@@ -339,7 +340,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                                                         </span>
                                                     </td>
                                                     <td className="py-3 px-4 text-xs text-muted-foreground">
-                                                        {q.creation_date ? String(q.creation_date) : '-'}
+                                                        {q.creation_date ? formatCrmDate(q.creation_date) : '-'}
                                                     </td>
                                                     <td className="py-3 px-4 text-right font-medium">
                                                         <MoneyDisplay amount={q.total_amount} />
@@ -454,7 +455,7 @@ export default function ClientsShow({ client, total_paid = 0, total_balance_due 
                                                 <tr key={p.id} className={p.is_reversal ? 'bg-red-50/40 text-red-800 dark:bg-red-950/30 dark:text-red-300' : ''}>
                                                     <td className="py-3 px-4 font-mono text-xs font-bold">{p.folio}</td>
                                                     <td className="py-3 px-4 text-xs text-muted-foreground">
-                                                        {p.payment_date ? String(p.payment_date) : '-'}
+                                                        {p.payment_date ? formatCrmDate(p.payment_date) : '-'}
                                                     </td>
                                                     <td className="py-3 px-4 capitalize text-xs font-medium">{p.concept ? String(p.concept).replace(/_/g, ' ') : '-'}</td>
                                                     <td className="py-3 px-4 capitalize text-xs">{p.payment_method ? String(p.payment_method).replace(/_/g, ' ') : '-'}</td>

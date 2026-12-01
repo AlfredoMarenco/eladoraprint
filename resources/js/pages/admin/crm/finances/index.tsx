@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { formatCrmDate } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,7 +84,7 @@ export default function FinancesIndex({
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                             Centro de Control Financiero
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5">
@@ -207,7 +208,7 @@ export default function FinancesIndex({
                     <Card className="bg-card border-border/60 shadow-xs p-5 md:col-span-2">
                         <div className="flex items-center justify-between pb-3 border-b border-border/40">
                             <div>
-                                <h3 className="font-serif font-bold text-foreground text-base">Utilidad y Rentabilidad Real vs. Estimada</h3>
+                                <h3 className=" font-bold text-foreground text-base">Utilidad y Rentabilidad Real vs. Estimada</h3>
                                 <p className="text-xs text-muted-foreground">
                                     Ventas Aprobadas menos Costos de Taller, Insumos y Servicios Externos.
                                 </p>
@@ -257,7 +258,7 @@ export default function FinancesIndex({
 
                     {/* Breakdown by Universe */}
                     <Card className="bg-card border-border/60 shadow-xs p-5">
-                        <h3 className="font-serif font-bold text-foreground text-base pb-3 border-b border-border/40">
+                        <h3 className=" font-bold text-foreground text-base pb-3 border-b border-border/40">
                             Rentabilidad por Universo
                         </h3>
                         <div className="mt-4 space-y-3.5">
@@ -287,7 +288,7 @@ export default function FinancesIndex({
                     <Card className="bg-card border-border/60 shadow-xs">
                         <CardHeader className="p-4 pb-2 border-b border-border/40 flex flex-row items-center justify-between">
                             <div>
-                                <CardTitle className="text-base font-serif font-bold">Cobros Recientes de Clientes</CardTitle>
+                                <CardTitle className="text-base font-bold">Cobros Recientes de Clientes</CardTitle>
                                 <CardDescription className="text-xs">
                                     Anticipos, abonos y liquidaciones bancarias registradas.
                                 </CardDescription>
@@ -319,7 +320,7 @@ export default function FinancesIndex({
                                                         )}
                                                     </div>
                                                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                                                        Pedido: <span className="font-mono text-foreground">{p.order?.folio}</span> • {p.payment_date} ({p.payment_method})
+                                                        Pedido: <span className="font-mono text-foreground">{p.order?.folio}</span> • {formatCrmDate(p.payment_date)} ({p.payment_method})
                                                     </p>
                                                 </div>
                                             </div>
@@ -340,7 +341,7 @@ export default function FinancesIndex({
                     <Card className="bg-card border-border/60 shadow-xs">
                         <CardHeader className="p-4 pb-2 border-b border-border/40 flex flex-row items-center justify-between">
                             <div>
-                                <CardTitle className="text-base font-serif font-bold">Seguimiento de Cobranza</CardTitle>
+                                <CardTitle className="text-base font-bold">Seguimiento de Cobranza</CardTitle>
                                 <CardDescription className="text-xs">
                                     Pedidos activos con saldos o anticipos pendientes por liquidar.
                                 </CardDescription>

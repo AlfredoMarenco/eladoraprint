@@ -82,7 +82,7 @@ export default function CrmCalendarIndex({ events, filters }: Props) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                                 Calendario de Entregas y Pedidos
                             </h1>
                             <UniverseBadge universe={filters.universe} size="sm" />
@@ -125,7 +125,7 @@ export default function CrmCalendarIndex({ events, filters }: Props) {
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeMonth(-1)}>
                             <ChevronLeft className="w-4 h-4" />
                         </Button>
-                        <h2 className="text-base sm:text-lg font-serif font-bold text-foreground px-2">
+                        <h2 className="text-base sm:text-lg font-bold text-foreground px-2">
                             {monthNames[monthNum - 1]} {yearNum}
                         </h2>
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => changeMonth(1)}>

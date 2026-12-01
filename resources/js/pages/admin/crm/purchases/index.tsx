@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { formatCrmDate } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,7 +114,7 @@ export default function PurchasesIndex({ purchases, suppliers, orders, filters }
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                             Compras y Compromisos con Proveedores
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5">
@@ -255,7 +256,7 @@ export default function PurchasesIndex({ purchases, suppliers, orders, filters }
                                             <tr key={p.id} className="hover:bg-muted/30 transition-colors">
                                                 <td className="py-3 px-4">
                                                     <span className="font-mono font-semibold text-foreground block">{p.folio}</span>
-                                                    <span className="text-[11px] text-muted-foreground">{p.requested_date}</span>
+                                                    <span className="text-[11px] text-muted-foreground">{formatCrmDate(p.requested_date)}</span>
                                                 </td>
                                                 <td className="py-3 px-4">
                                                     <span className="font-medium text-foreground block">{p.supplier?.name}</span>
@@ -330,7 +331,7 @@ export default function PurchasesIndex({ purchases, suppliers, orders, filters }
                 {showNewModal && (
                     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
                         <div className="bg-card border border-border w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden p-6 animate-in fade-in zoom-in-95">
-                            <h2 className="text-lg font-serif font-bold text-foreground">Registrar Compra Externa</h2>
+                            <h2 className="text-lg font-bold text-foreground">Registrar Compra Externa</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 Insumos, papelería, impresiones terceras o servicios de producción contratados.
                             </p>
@@ -482,7 +483,7 @@ export default function PurchasesIndex({ purchases, suppliers, orders, filters }
                 {selectedPurchaseForPayment && (
                     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
                         <div className="bg-card border border-border w-full max-w-md rounded-2xl shadow-2xl overflow-hidden p-6 animate-in fade-in zoom-in-95">
-                            <h2 className="text-lg font-serif font-bold text-foreground">Registrar Pago a Proveedor</h2>
+                            <h2 className="text-lg font-bold text-foreground">Registrar Pago a Proveedor</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
                                 Compra: <span className="font-semibold text-foreground">{selectedPurchaseForPayment.folio}</span> ({selectedPurchaseForPayment.supplier?.name})
                             </p>

@@ -17,8 +17,13 @@ export function formatCrmDate(
 ): string {
     if (!dateStr) return '';
     try {
-        const d = new Date(dateStr);
-        if (isNaN(d.getTime())) return dateStr;
+        const str = String(dateStr).trim();
+        // Handle ISO date or YYYY-MM-DD safely in UTC without day shift
+        const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        const d = isoMatch
+            ? new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])))
+            : new Date(str);
+        if (isNaN(d.getTime())) return str;
         return d.toLocaleDateString('es-MX', {
             day: '2-digit',
             month: 'short',
@@ -36,5 +41,5 @@ export function formatMoney(amount: number | string | null | undefined): string 
     return `$${Math.abs(num).toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-    })}`;
+    })} MXN`;
 }

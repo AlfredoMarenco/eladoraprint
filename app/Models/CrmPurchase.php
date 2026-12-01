@@ -34,10 +34,10 @@ class CrmPurchase extends Model
     protected $casts = [
         'estimated_amount' => 'decimal:2',
         'real_amount' => 'decimal:2',
-        'requested_date' => 'date',
-        'expected_delivery_date' => 'date',
-        'real_delivery_date' => 'date',
-        'payment_due_date' => 'date',
+        'requested_date' => 'date:Y-m-d',
+        'expected_delivery_date' => 'date:Y-m-d',
+        'real_delivery_date' => 'date:Y-m-d',
+        'payment_due_date' => 'date:Y-m-d',
     ];
 
     protected $appends = [

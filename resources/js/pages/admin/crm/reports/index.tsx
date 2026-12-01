@@ -88,7 +88,7 @@ export default function ReportsIndex({
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/50">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                             Reportes y Rendimiento Operativo
                         </h1>
                         <p className="text-sm text-muted-foreground mt-0.5">
@@ -129,7 +129,7 @@ export default function ReportsIndex({
                 <Card className="bg-card border-border/60 shadow-xs p-5">
                     <div className="flex items-center justify-between pb-3 border-b border-border/40">
                         <div>
-                            <h2 className="font-serif font-bold text-foreground text-base">Embudo de Conversión Comercial</h2>
+                            <h2 className=" font-bold text-foreground text-base">Embudo de Conversión Comercial</h2>
                             <p className="text-xs text-muted-foreground">
                                 Recorrido de prospectos desde el contacto inicial hasta el pedido en producción.
                             </p>
@@ -174,7 +174,7 @@ export default function ReportsIndex({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Volume by Universe */}
                     <Card className="bg-card border-border/60 shadow-xs p-5">
-                        <h3 className="font-serif font-bold text-foreground text-base pb-3 border-b border-border/40">
+                        <h3 className=" font-bold text-foreground text-base pb-3 border-b border-border/40">
                             Volumen por Universo de Negocio
                         </h3>
                         <p className="text-xs text-muted-foreground mt-1">
@@ -209,7 +209,7 @@ export default function ReportsIndex({
 
                     {/* Delivery Punctuality */}
                     <Card className="bg-card border-border/60 shadow-xs p-5">
-                        <h3 className="font-serif font-bold text-foreground text-base pb-3 border-b border-border/40 flex items-center justify-between">
+                        <h3 className=" font-bold text-foreground text-base pb-3 border-b border-border/40 flex items-center justify-between">
                             <span>Puntualidad en Entregas</span>
                             <Badge variant="outline" className={`text-xs ${punctuality.rate >= 90 ? 'text-emerald-600 border-emerald-500/30' : 'text-amber-600 border-amber-500/30'}`}>
                                 {punctuality.rate}% a tiempo
@@ -244,7 +244,7 @@ export default function ReportsIndex({
 
                 {/* Orders by Operating Status */}
                 <Card className="bg-card border-border/60 shadow-xs p-5">
-                    <h3 className="font-serif font-bold text-foreground text-base pb-3 border-b border-border/40">
+                    <h3 className=" font-bold text-foreground text-base pb-3 border-b border-border/40">
                         Estado Actual de la Operación en Taller
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 mt-4">

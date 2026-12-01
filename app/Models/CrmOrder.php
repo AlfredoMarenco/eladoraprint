@@ -45,14 +45,14 @@ class CrmOrder extends Model
     ];
 
     protected $casts = [
-        'requested_at' => 'date',
-        'start_planned_at' => 'date',
-        'start_real_at' => 'date',
-        'delivery_agreed_at' => 'date',
-        'next_milestone_at' => 'date',
-        'internal_deadline_at' => 'date',
-        'delivered_at' => 'date',
-        'closed_at' => 'date',
+        'requested_at' => 'date:Y-m-d',
+        'start_planned_at' => 'date:Y-m-d',
+        'start_real_at' => 'date:Y-m-d',
+        'delivery_agreed_at' => 'date:Y-m-d',
+        'next_milestone_at' => 'date:Y-m-d',
+        'internal_deadline_at' => 'date:Y-m-d',
+        'delivered_at' => 'date:Y-m-d',
+        'closed_at' => 'date:Y-m-d',
         'approved_amount' => 'decimal:2',
         'advance_required' => 'decimal:2',
         'workshop_overhead_amount' => 'decimal:2',

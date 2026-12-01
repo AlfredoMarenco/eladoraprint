@@ -40,7 +40,7 @@ export default function ClientsCreate() {
                             </Button>
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-serif font-bold text-foreground tracking-tight">
+                            <h1 className="text-2xl font-bold text-foreground tracking-tight">
                                 Registrar Nuevo Cliente
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">

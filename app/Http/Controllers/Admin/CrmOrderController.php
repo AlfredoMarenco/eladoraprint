@@ -235,6 +235,12 @@ class CrmOrderController extends Controller
 
         $crmOrder->update($updates);
 
+        if ($validated['operating_status'] === 'entregado') {
+            $crmOrder->tasks()
+                ->whereIn('status', ['pending', 'in_progress'])
+                ->update(['status' => 'completed', 'completed_at' => now()]);
+        }
+
         CrmActivityLog::log(
             $crmOrder,
             'status_changed',
@@ -254,11 +260,27 @@ class CrmOrderController extends Controller
         $oldStatus = $crmOrder->commercial_status;
         $updates = ['commercial_status' => $validated['commercial_status']];
 
+        if ($validated['commercial_status'] === 'entregado' && ! $crmOrder->delivered_at) {
+            $updates['delivered_at'] = now()->toDateString();
+        }
+
         if ($validated['commercial_status'] === 'cerrado' && ! $crmOrder->closed_at) {
             $updates['closed_at'] = now()->toDateString();
         }
 
         $crmOrder->update($updates);
+
+        if (in_array($validated['commercial_status'], ['entregado', 'cerrado'], true)) {
+            $crmOrder->tasks()
+                ->whereIn('status', ['pending', 'in_progress'])
+                ->update(['status' => 'completed', 'completed_at' => now()]);
+        }
+
+        if ($validated['operating_status'] === 'entregado') {
+            $crmOrder->tasks()
+                ->whereIn('status', ['pending', 'in_progress'])
+                ->update(['status' => 'completed', 'completed_at' => now()]);
+        }
 
         CrmActivityLog::log(
             $crmOrder,

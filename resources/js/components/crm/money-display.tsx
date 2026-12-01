@@ -4,6 +4,7 @@ interface Props {
     amount: number | string | null | undefined;
     currency?: string;
     showSign?: boolean;
+    showCurrency?: boolean;
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     className?: string;
 }
@@ -12,6 +13,7 @@ export function MoneyDisplay({
     amount,
     currency = 'MXN',
     showSign = false,
+    showCurrency = true,
     size,
     className = '',
 }: Props) {
@@ -22,7 +24,6 @@ export function MoneyDisplay({
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });
-    const formatted = `$${formattedNumber}`;
 
     const sign = num < 0 ? '-' : (showSign && num > 0 ? '+' : '');
 
@@ -35,8 +36,13 @@ export function MoneyDisplay({
     }[size || 'md'];
 
     return (
-        <span className={`tabular-nums font-medium ${sizeClass} ${className}`}>
-            {sign}{formatted}
+        <span translate="no" className={`notranslate tabular-nums whitespace-nowrap font-medium ${sizeClass} ${className}`}>
+            {sign}${formattedNumber}
+            {showCurrency && (
+                <span className="text-[0.72em] font-normal opacity-75 ml-1 uppercase">
+                    {currency || 'MXN'}
+                </span>
+            )}
         </span>
     );
 }
