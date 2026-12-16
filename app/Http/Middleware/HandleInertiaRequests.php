@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Models\BusinessSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -63,6 +64,14 @@ class HandleInertiaRequests extends Middleware
                 'currency' => BusinessSetting::get('default_currency', 'MXN'),
                 'company_name' => BusinessSetting::get('company_name', 'Eladora'),
                 'date_format' => BusinessSetting::get('date_format', 'd/m/Y'),
+                'document_logo_url' => ($docLogo = BusinessSetting::get('company_logo_path', '')) && Storage::disk('public')->exists($docLogo)
+                    ? '/storage/'.ltrim($docLogo, '/')
+                    : '/images/logo.png',
+                'panel_logo_url' => ($panelLogo = BusinessSetting::get('panel_logo_path', '')) && Storage::disk('public')->exists($panelLogo)
+                    ? '/storage/'.ltrim($panelLogo, '/')
+                    : '/images/logo.png',
+                'has_custom_document_logo' => (bool) ($docLogo && Storage::disk('public')->exists($docLogo)),
+                'has_custom_panel_logo' => (bool) ($panelLogo && Storage::disk('public')->exists($panelLogo)),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { BrandingLogosCard } from '@/components/crm/branding-logos-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -90,6 +91,8 @@ export default function CrmSettingsIndex({ settings, templates }: Props) {
                         <span>Guardar Cambios</span>
                     </Button>
                 </div>
+
+                <BrandingLogosCard />
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* General Company Information */}

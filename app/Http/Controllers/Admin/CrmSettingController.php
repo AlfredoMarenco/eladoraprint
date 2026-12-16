@@ -7,6 +7,7 @@ use App\Models\BusinessSetting;
 use App\Models\CrmTaskTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -52,5 +53,54 @@ class CrmSettingController extends Controller
         }
 
         return redirect()->back()->with('success', 'Configuración del CRM actualizada correctamente');
+    }
+
+    public function uploadLogos(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'document_logo' => 'nullable|file|mimes:png|max:4096',
+            'panel_logo' => 'nullable|file|mimes:png|max:4096',
+            'remove_document_logo' => 'nullable|boolean',
+            'remove_panel_logo' => 'nullable|boolean',
+        ], [
+            'document_logo.mimes' => 'El logo de documentos debe estar en formato PNG.',
+            'panel_logo.mimes' => 'El logo del panel debe estar en formato PNG.',
+        ]);
+
+        if ($request->boolean('remove_document_logo')) {
+            $old = BusinessSetting::get('company_logo_path', '');
+            if ($old && Storage::disk('public')->exists($old)) {
+                Storage::disk('public')->delete($old);
+            }
+            BusinessSetting::updateOrCreate(['key' => 'company_logo_path'], ['value' => '']);
+        }
+
+        if ($request->boolean('remove_panel_logo')) {
+            $old = BusinessSetting::get('panel_logo_path', '');
+            if ($old && Storage::disk('public')->exists($old)) {
+                Storage::disk('public')->delete($old);
+            }
+            BusinessSetting::updateOrCreate(['key' => 'panel_logo_path'], ['value' => '']);
+        }
+
+        if ($request->hasFile('document_logo')) {
+            $old = BusinessSetting::get('company_logo_path', '');
+            if ($old && Storage::disk('public')->exists($old)) {
+                Storage::disk('public')->delete($old);
+            }
+            $path = $request->file('document_logo')->storeAs('branding', 'document-logo-'.time().'.png', 'public');
+            BusinessSetting::updateOrCreate(['key' => 'company_logo_path'], ['value' => (string) $path]);
+        }
+
+        if ($request->hasFile('panel_logo')) {
+            $old = BusinessSetting::get('panel_logo_path', '');
+            if ($old && Storage::disk('public')->exists($old)) {
+                Storage::disk('public')->delete($old);
+            }
+            $path = $request->file('panel_logo')->storeAs('branding', 'panel-logo-'.time().'.png', 'public');
+            BusinessSetting::updateOrCreate(['key' => 'panel_logo_path'], ['value' => (string) $path]);
+        }
+
+        return redirect()->back()->with('success', 'Logos actualizados correctamente');
     }
 }

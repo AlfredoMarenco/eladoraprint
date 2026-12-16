@@ -37,6 +37,7 @@ interface Props {
         bank_account?: string;
         bank_clabe?: string;
         bank_beneficiary?: string;
+        logo_url?: string;
     };
 }
 
@@ -237,7 +238,7 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                     {/* Header with Eladora Brand & Logo */}
                     <div className="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-stone-200 pb-6">
                         <div className="space-y-1">
-                            <img src="/images/logo.png" alt={company_info.name} className="h-12 sm:h-14 w-auto object-contain mb-1" />
+                            <img src={company_info.logo_url || '/images/logo.png'} alt={company_info.name} className="h-12 sm:h-14 w-auto object-contain mb-1" />
                             <div className=" text-2xl font-bold tracking-tight text-stone-950">
                                 {company_info.name}
                             </div>

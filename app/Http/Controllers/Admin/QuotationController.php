@@ -12,6 +12,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -293,15 +294,10 @@ class QuotationController extends Controller
 
         $withTax = $request->boolean('with_tax', false);
 
-        $logoBase64 = null;
-        if (file_exists(public_path('images/logo.png'))) {
-            $logoBase64 = 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/logo.png')));
-        }
-
         $pdf = Pdf::loadView('pdf.quotation', [
             'quotation' => $quotation,
             'company_info' => $this->getCompanyInfo(),
-            'logo' => $logoBase64,
+            'logo' => $this->resolveDocumentLogoBase64(),
             'with_tax' => $withTax,
         ])->setPaper('letter', 'portrait');
 
@@ -314,19 +310,31 @@ class QuotationController extends Controller
 
         $withTax = $request->boolean('with_tax', false);
 
-        $logoBase64 = null;
-        if (file_exists(public_path('images/logo.png'))) {
-            $logoBase64 = 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/logo.png')));
-        }
-
         $pdf = Pdf::loadView('pdf.quotation', [
             'quotation' => $quotation,
             'company_info' => $this->getCompanyInfo(),
-            'logo' => $logoBase64,
+            'logo' => $this->resolveDocumentLogoBase64(),
             'with_tax' => $withTax,
         ])->setPaper('letter', 'portrait');
 
         return $pdf->stream("Cotizacion-{$quotation->folio}.pdf");
+    }
+
+    protected function resolveDocumentLogoBase64(): ?string
+    {
+        $customPath = BusinessSetting::get('company_logo_path', '');
+        if ($customPath && Storage::disk('public')->exists($customPath)) {
+            $bytes = Storage::disk('public')->get($customPath);
+            if ($bytes !== null && $bytes !== '') {
+                return 'data:image/png;base64,'.base64_encode($bytes);
+            }
+        }
+
+        if (file_exists(public_path('images/logo.png'))) {
+            return 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/logo.png')));
+        }
+
+        return null;
     }
 
     /**
@@ -334,6 +342,11 @@ class QuotationController extends Controller
      */
     protected function getCompanyInfo(): array
     {
+        $customPath = BusinessSetting::get('company_logo_path', '');
+        $logoUrl = ($customPath && Storage::disk('public')->exists($customPath))
+            ? '/storage/'.ltrim($customPath, '/')
+            : '/images/logo.png';
+
         return [
             'name' => BusinessSetting::get('company_name', 'Eladora'),
             'email' => BusinessSetting::get('company_email', 'contacto@eladora.mx'),
@@ -345,6 +358,7 @@ class QuotationController extends Controller
             'bank_account' => BusinessSetting::get('bank_account', '0123 4567 89'),
             'bank_clabe' => BusinessSetting::get('bank_clabe', '012 180 00123456789 0'),
             'bank_beneficiary' => BusinessSetting::get('bank_beneficiary', 'Eladora Impresión & Diseño'),
+            'logo_url' => $logoUrl,
         ];
     }
 }

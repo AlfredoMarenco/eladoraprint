@@ -125,6 +125,7 @@ Route::get('reports/export-orders-csv', [CrmReportController::class, 'exportOrde
 // CRM Settings
 Route::get('crm-settings', [CrmSettingController::class, 'index'])->name('crm-settings.index');
 Route::post('crm-settings', [CrmSettingController::class, 'update'])->name('crm-settings.update');
+Route::post('crm-settings/logos', [CrmSettingController::class, 'uploadLogos'])->name('crm-settings.logos');
 
 /*
 |--------------------------------------------------------------------------
