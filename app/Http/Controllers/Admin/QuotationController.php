@@ -349,6 +349,7 @@ class QuotationController extends Controller
 
         return [
             'name' => BusinessSetting::get('company_name', 'Eladora'),
+            'tagline' => BusinessSetting::get('company_tagline', 'Taller de Impresión Fina • Diseño • Experiencias'),
             'email' => BusinessSetting::get('company_email', 'contacto@eladora.mx'),
             'phone' => BusinessSetting::get('company_phone', '+52 55 4912 3847'),
             'currency' => BusinessSetting::get('default_currency', 'MXN'),

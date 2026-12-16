@@ -46,8 +46,11 @@ export default function CrmSettingsIndex({ settings, templates }: Props) {
 
     const form = useForm({
         company_name: getSetting('company_name', 'Eladora'),
+        company_tagline: getSetting('company_tagline', 'Taller de Impresión Fina • Diseño • Experiencias'),
         company_email: getSetting('company_email', 'contacto@eladoraprint.com'),
         company_phone: getSetting('company_phone', '55 1234 5678'),
+        company_website: getSetting('company_website', 'www.eladora.mx'),
+        company_address: getSetting('company_address', 'Ciudad de México, México'),
         default_currency: getSetting('default_currency', 'MXN'),
         timezone: getSetting('timezone', 'America/Mexico_City'),
         date_format: getSetting('date_format', 'Y-m-d'),
@@ -136,6 +139,33 @@ export default function CrmSettingsIndex({ settings, templates }: Props) {
                                     <Input
                                         value={form.data.company_phone}
                                         onChange={(e) => form.setData('company_phone', e.target.value)}
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Eslogan / Subtítulo</Label>
+                                    <Input
+                                        value={form.data.company_tagline}
+                                        onChange={(e) => form.setData('company_tagline', e.target.value)}
+                                        placeholder="Taller de Impresión Fina • Diseño • Experiencias"
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Página Web</Label>
+                                    <Input
+                                        value={form.data.company_website}
+                                        onChange={(e) => form.setData('company_website', e.target.value)}
+                                        placeholder="www.eladora.mx"
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Ciudad / Dirección</Label>
+                                    <Input
+                                        value={form.data.company_address}
+                                        onChange={(e) => form.setData('company_address', e.target.value)}
+                                        placeholder="Ciudad de México, México"
                                         className="mt-1 text-xs"
                                     />
                                 </div>

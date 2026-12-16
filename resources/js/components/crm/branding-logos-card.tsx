@@ -95,8 +95,8 @@ export function BrandingLogosCard() {
                                     </Button>
                                 )}
                             </div>
-                            <div className="flex items-center gap-3">
-                                <div className="h-14 w-28 rounded-lg border border-border/60 bg-white flex items-center justify-center p-1.5 shrink-0">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                                <div className="h-28 w-full sm:w-48 rounded-xl border border-border/60 bg-white flex items-center justify-center p-3 shrink-0 shadow-2xs">
                                     <img
                                         src={currentDocLogo}
                                         alt="Logo para documentos"
@@ -135,8 +135,8 @@ export function BrandingLogosCard() {
                                     </Button>
                                 )}
                             </div>
-                            <div className="flex items-center gap-3">
-                                <div className="h-14 w-28 rounded-lg border border-border/60 bg-white flex items-center justify-center p-1.5 shrink-0">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                                <div className="h-28 w-full sm:w-48 rounded-xl border border-border/60 bg-white flex items-center justify-center p-3 shrink-0 shadow-2xs">
                                     <img
                                         src={currentPanelLogo}
                                         alt="Logo del panel"

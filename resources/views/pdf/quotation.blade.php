@@ -5,7 +5,7 @@
     <title>Cotización {{ $quotation->folio }} - {{ $company_info['name'] }}</title>
     <style>
         @page {
-            margin: 18mm 16mm 20mm 16mm;
+            margin: 12mm 14mm 14mm 14mm;
             size: letter portrait;
         }
 
@@ -29,9 +29,9 @@
         }
 
         .logo-img {
-            max-height: 52px;
+            max-height: 68px;
             width: auto;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
 
         .company-name {
@@ -131,7 +131,7 @@
         .gold-divider {
             height: 2px;
             background-color: #c5a880;
-            margin: 14px 0 16px 0;
+            margin: 10px 0 12px 0;
             width: 100%;
         }
 
@@ -347,7 +347,7 @@
                 @else
                     <div class="company-name">{{ $company_info['name'] }}</div>
                 @endif
-                <div class="company-tagline">Taller de Impresión Fina • Diseño • Experiencias</div>
+                <div class="company-tagline">{{ $company_info['tagline'] ?? 'Taller de Impresión Fina • Diseño • Experiencias' }}</div>
                 <div class="company-contact">
                     {{ $company_info['email'] }} • {{ $company_info['phone'] }}<br>
                     {{ $company_info['website'] ?? 'www.eladora.mx' }} • {{ $company_info['address'] ?? 'Ciudad de México, México' }}

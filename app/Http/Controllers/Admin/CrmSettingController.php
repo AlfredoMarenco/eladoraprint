@@ -28,8 +28,11 @@ class CrmSettingController extends Controller
     {
         $validated = $request->validate([
             'company_name' => 'required|string|max:255',
+            'company_tagline' => 'nullable|string|max:255',
             'company_email' => 'required|email|max:255',
             'company_phone' => 'nullable|string|max:50',
+            'company_website' => 'nullable|string|max:255',
+            'company_address' => 'nullable|string|max:255',
             'default_currency' => 'required|string|max:10',
             'timezone' => 'required|string',
             'date_format' => 'required|string',
@@ -106,5 +109,26 @@ class CrmSettingController extends Controller
         }
 
         return redirect()->back()->with('success', 'Logos actualizados correctamente');
+    }
+
+    public function updateCompanyInfo(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'company_name' => 'required|string|max:255',
+            'company_tagline' => 'nullable|string|max:255',
+            'company_email' => 'required|email|max:255',
+            'company_phone' => 'nullable|string|max:50',
+            'company_website' => 'nullable|string|max:255',
+            'company_address' => 'nullable|string|max:255',
+        ]);
+
+        foreach ($validated as $key => $value) {
+            BusinessSetting::updateOrCreate(
+                ['key' => $key],
+                ['value' => (string) ($value ?? '')]
+            );
+        }
+
+        return redirect()->back()->with('success', 'Datos de Eladora actualizados correctamente');
     }
 }

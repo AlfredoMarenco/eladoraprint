@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { formatCrmDate } from '@/lib/utils';
 import { UniverseBadge } from '@/components/crm/universe-badge';
 import { MoneyDisplay } from '@/components/crm/money-display';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     ArrowLeft, 
@@ -28,6 +31,7 @@ interface Props {
     quotation: Quotation;
     company_info: {
         name: string;
+        tagline?: string;
         email: string;
         phone: string;
         currency: string;
@@ -43,6 +47,23 @@ interface Props {
 
 export default function QuotationsShow({ quotation, company_info }: Props) {
     const [withTax, setWithTax] = useState(false);
+    const [companyModalOpen, setCompanyModalOpen] = useState(false);
+    const companyForm = useForm({
+        company_name: company_info.name || 'Eladora',
+        company_tagline: company_info.tagline || 'Taller de Impresión Fina • Diseño • Experiencias',
+        company_email: company_info.email || '',
+        company_phone: company_info.phone || '',
+        company_website: company_info.website || 'www.eladora.mx',
+        company_address: company_info.address || 'Ciudad de México, México',
+    });
+
+    const handleSaveCompanyInfo = (e: React.FormEvent) => {
+        e.preventDefault();
+        companyForm.post('/admin/crm-settings/company-info', {
+            preserveScroll: true,
+            onSuccess: () => setCompanyModalOpen(false),
+        });
+    };
 
     const subtotal = Number(quotation.subtotal) || 0;
     const discount = Number(quotation.discount) || 0;
@@ -178,6 +199,11 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                             </Button>
                         </a>
 
+                        <Button variant="outline" size="sm" onClick={() => setCompanyModalOpen(true)} className="gap-1.5">
+                            <Building2 className="w-4 h-4" />
+                            <span>Datos de Eladora</span>
+                        </Button>
+
                         <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
                             <Printer className="w-4 h-4" />
                             <span>Imprimir</span>
@@ -234,16 +260,16 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                 )}
 
                 {/* Printable Formal Quotation Sheet (Letterhead / Hoja Membretada) */}
-                <div className="print-sheet bg-white text-stone-900 border border-stone-200/90 shadow-2xl max-w-4xl mx-auto rounded-xl p-8 sm:p-12 space-y-8 print:shadow-none print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:rounded-none">
+                <div className="print-sheet bg-white text-stone-900 border border-stone-200/90 shadow-xl max-w-4xl mx-auto rounded-xl p-6 sm:p-8 space-y-5 print:shadow-none print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:rounded-none">
                     {/* Header with Eladora Brand & Logo */}
-                    <div className="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-stone-200 pb-6">
-                        <div className="space-y-1">
-                            <img src={company_info.logo_url || '/images/logo.png'} alt={company_info.name} className="h-12 sm:h-14 w-auto object-contain mb-1" />
-                            <div className=" text-2xl font-bold tracking-tight text-stone-950">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-stone-200 pb-4">
+                        <div className="space-y-0.5">
+                            <img src={company_info.logo_url || '/images/logo.png'} alt={company_info.name} className="h-16 sm:h-20 w-auto object-contain mb-1" />
+                            <div className="text-2xl font-bold tracking-tight text-stone-950">
                                 {company_info.name}
                             </div>
                             <p className="text-[10px] uppercase tracking-widest font-bold text-[#9A7B4F]">
-                                Taller de Impresión Fina • Diseño • Experiencias
+                                {company_info.tagline || 'Taller de Impresión Fina • Diseño • Experiencias'}
                             </p>
                             <p className="text-xs text-stone-500 pt-1 leading-relaxed">
                                 {company_info.email} • {company_info.phone}<br />
@@ -511,6 +537,82 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                     </Card>
                 )}
             </div>
+
+            <Dialog open={companyModalOpen} onOpenChange={setCompanyModalOpen}>
+                <DialogContent className="max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Editar Datos de Eladora</DialogTitle>
+                        <DialogDescription>
+                            Estos datos aparecen en el encabezado y pie de tus cotizaciones y documentos PDF.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleSaveCompanyInfo} className="space-y-3 pt-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <Label className="text-xs">Nombre Comercial *</Label>
+                                <Input
+                                    value={companyForm.data.company_name}
+                                    onChange={(e) => companyForm.setData('company_name', e.target.value)}
+                                    required
+                                    className="mt-1 text-xs"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Teléfono / WhatsApp</Label>
+                                <Input
+                                    value={companyForm.data.company_phone}
+                                    onChange={(e) => companyForm.setData('company_phone', e.target.value)}
+                                    className="mt-1 text-xs"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <Label className="text-xs">Eslogan / Subtítulo</Label>
+                            <Input
+                                value={companyForm.data.company_tagline}
+                                onChange={(e) => companyForm.setData('company_tagline', e.target.value)}
+                                className="mt-1 text-xs"
+                            />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <Label className="text-xs">Correo Electrónico *</Label>
+                                <Input
+                                    type="email"
+                                    value={companyForm.data.company_email}
+                                    onChange={(e) => companyForm.setData('company_email', e.target.value)}
+                                    required
+                                    className="mt-1 text-xs"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Página Web</Label>
+                                <Input
+                                    value={companyForm.data.company_website}
+                                    onChange={(e) => companyForm.setData('company_website', e.target.value)}
+                                    className="mt-1 text-xs"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <Label className="text-xs">Ciudad / Dirección</Label>
+                            <Input
+                                value={companyForm.data.company_address}
+                                onChange={(e) => companyForm.setData('company_address', e.target.value)}
+                                className="mt-1 text-xs"
+                            />
+                        </div>
+                        <DialogFooter className="pt-2">
+                            <Button type="button" variant="outline" size="sm" onClick={() => setCompanyModalOpen(false)}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" size="sm" disabled={companyForm.processing}>
+                                {companyForm.processing ? 'Guardando...' : 'Guardar Datos'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
