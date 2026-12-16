@@ -72,7 +72,7 @@ class QuotationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'client_id' => 'required|exists:clients,id',
+            'client_id' => 'nullable|exists:clients,id',
             'universe' => 'required|in:print,studio,moments',
             'project_name' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -99,7 +99,7 @@ class QuotationController extends Controller
 
         $quotation = Quotation::create([
             'folio' => $folio,
-            'client_id' => $validated['client_id'],
+            'client_id' => $validated['client_id'] ?: null,
             'universe' => $validated['universe'],
             'project_name' => $validated['project_name'],
             'description' => $validated['description'] ?? null,

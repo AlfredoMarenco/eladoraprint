@@ -32,7 +32,7 @@ export default function QuotationsCreate({ clients, selected_client_id, default_
     }
 
     const { data, setData, post, processing, errors, transform } = useForm({
-        client_id: selected_client_id ? String(selected_client_id) : (clients[0]?.id ? String(clients[0].id) : ''),
+        client_id: selected_client_id ? String(selected_client_id) : '',
         universe: 'print' as Universe,
         project_name: '',
         description: '',
@@ -76,6 +76,7 @@ export default function QuotationsCreate({ clients, selected_client_id, default_
         e.preventDefault();
         transform((currentData) => ({
             ...currentData,
+            client_id: currentData.client_id || null,
             items,
             discount,
             advance_required: calculatedAdvance,
@@ -115,15 +116,16 @@ export default function QuotationsCreate({ clients, selected_client_id, default_
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs">Cliente <span className="text-red-500">*</span></Label>
+                                    <Label className="text-xs">Cliente (Opcional)</Label>
                                     <Select
-                                        value={data.client_id}
-                                        onValueChange={(val) => setData('client_id', val)}
+                                        value={data.client_id || 'none'}
+                                        onValueChange={(val) => setData('client_id', val === 'none' ? '' : val)}
                                     >
                                         <SelectTrigger className="w-full text-xs">
-                                            <SelectValue placeholder="Seleccionar cliente..." />
+                                            <SelectValue placeholder="Sin cliente asignado..." />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="none">Sin cliente asignado (Cotización general)</SelectItem>
                                             {clients.map((c) => (
                                                 <SelectItem key={c.id} value={String(c.id)}>
                                                     {c.name} {c.business_name ? `(${c.business_name})` : ''}

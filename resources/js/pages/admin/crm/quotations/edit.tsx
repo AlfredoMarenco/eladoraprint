@@ -115,7 +115,7 @@ export default function QuotationsEdit({ quotation, clients }: Props) {
                                 <div className="space-y-1.5">
                                     <Label className="text-xs">Cliente</Label>
                                     <div className="p-2 bg-muted/40 rounded-md border text-xs font-semibold">
-                                        {quotation.client?.name}
+                                        {quotation.client?.name || 'Sin cliente asignado'}
                                     </div>
                                 </div>
 
