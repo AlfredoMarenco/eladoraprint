@@ -43,6 +43,10 @@ class CrmSettingController extends Controller
             'workshop_overhead_value' => 'required|numeric|min:0',
             'alert_upcoming_days' => 'required|integer|min:1',
             'alert_overdue_days' => 'required|integer|min:1',
+            'bank_name' => 'nullable|string|max:120',
+            'bank_beneficiary' => 'nullable|string|max:255',
+            'bank_account' => 'nullable|string|max:60',
+            'bank_clabe' => 'nullable|string|max:60',
         ]);
 
         foreach ($validated as $key => $value) {

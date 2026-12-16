@@ -61,6 +61,10 @@ export default function CrmSettingsIndex({ settings, templates }: Props) {
         workshop_overhead_value: getSetting('workshop_overhead_value', '10'),
         alert_upcoming_days: getSetting('alert_upcoming_days', '3'),
         alert_overdue_days: getSetting('alert_overdue_days', '1'),
+        bank_name: getSetting('bank_name', 'BBVA México'),
+        bank_beneficiary: getSetting('bank_beneficiary', 'Eladora Impresión & Diseño'),
+        bank_account: getSetting('bank_account', '0123 4567 89'),
+        bank_clabe: getSetting('bank_clabe', '012 180 00123456789 0'),
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -163,6 +167,59 @@ export default function CrmSettingsIndex({ settings, templates }: Props) {
                                         onChange={(e) => form.setData('date_format', e.target.value)}
                                         required
                                         className="mt-1 text-xs"
+                                    />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Bank & SPEI Transfer Information */}
+                    <Card className="bg-card border-border/60 shadow-xs">
+                        <CardHeader className="p-4 pb-2 border-b border-border/40">
+                            <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                <DollarSign className="w-4 h-4 text-primary" />
+                                <span>Datos Bancarios y Transferencia (SPEI)</span>
+                            </CardTitle>
+                            <CardDescription className="text-xs">
+                                Información de depósito que aparece en las cotizaciones y documentos PDF enviados a clientes.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <Label className="text-xs">Banco</Label>
+                                    <Input
+                                        value={form.data.bank_name}
+                                        onChange={(e) => form.setData('bank_name', e.target.value)}
+                                        placeholder="ej. BBVA México"
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Beneficiario / Titular</Label>
+                                    <Input
+                                        value={form.data.bank_beneficiary}
+                                        onChange={(e) => form.setData('bank_beneficiary', e.target.value)}
+                                        placeholder="ej. Daniela Arjona / Eladora"
+                                        className="mt-1 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Número de Cuenta / Tarjeta</Label>
+                                    <Input
+                                        value={form.data.bank_account}
+                                        onChange={(e) => form.setData('bank_account', e.target.value)}
+                                        placeholder="ej. 0123 4567 89"
+                                        className="mt-1 text-xs font-mono"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">CLABE Interbancaria (18 dígitos)</Label>
+                                    <Input
+                                        value={form.data.bank_clabe}
+                                        onChange={(e) => form.setData('bank_clabe', e.target.value)}
+                                        placeholder="ej. 012 180 00123456789 0"
+                                        className="mt-1 text-xs font-mono"
                                     />
                                 </div>
                             </div>
