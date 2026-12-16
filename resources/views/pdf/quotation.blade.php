@@ -64,7 +64,7 @@
             border-top: 3px solid #9a7b4f;
             border-radius: 6px;
             padding: 8px 12px;
-            text-align: right;
+            text-align: left;
             width: 200px;
         }
 

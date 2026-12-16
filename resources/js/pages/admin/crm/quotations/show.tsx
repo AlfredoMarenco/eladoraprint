@@ -260,14 +260,11 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                 )}
 
                 {/* Printable Formal Quotation Sheet (Letterhead / Hoja Membretada) */}
-                <div className="print-sheet bg-white text-stone-900 border border-stone-200/90 shadow-xl max-w-4xl mx-auto rounded-xl p-6 sm:p-8 space-y-5 print:shadow-none print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:rounded-none">
+                <div className="print-sheet bg-white text-stone-900 border border-stone-200/90 shadow-xl max-w-4xl mx-auto rounded-xl p-5 sm:p-6 space-y-4 print:shadow-none print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:rounded-none">
                     {/* Header with Eladora Brand & Logo */}
-                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-stone-200 pb-4">
-                        <div className="space-y-0.5">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-stone-200 pb-3">
+                        <div className="space-y-0.5 text-left">
                             <img src={company_info.logo_url || '/images/logo.png'} alt={company_info.name} className="h-16 sm:h-20 w-auto object-contain mb-1" />
-                            <div className="text-2xl font-bold tracking-tight text-stone-950">
-                                {company_info.name}
-                            </div>
                             <p className="text-[10px] uppercase tracking-widest font-bold text-[#9A7B4F]">
                                 {company_info.tagline || 'Taller de Impresión Fina • Diseño • Experiencias'}
                             </p>
@@ -277,8 +274,8 @@ export default function QuotationsShow({ quotation, company_info }: Props) {
                             </p>
                         </div>
 
-                        <div className="text-left sm:text-right w-full sm:w-auto">
-                            <div className="bg-stone-50 border border-stone-200 border-t-2 border-t-[#9A7B4F] rounded-lg p-3 sm:min-w-[200px]">
+                        <div className="text-left w-full sm:w-auto">
+                            <div className="bg-stone-50 border border-stone-200 border-t-2 border-t-[#9A7B4F] rounded-lg p-3 sm:min-w-[200px] text-left">
                                 <span className="text-[9px] font-bold uppercase tracking-wider text-stone-500 block">
                                     Cotización Formal
                                 </span>
