@@ -137,19 +137,19 @@ export default function Edit({ page }: { page: any }) {
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                     <div className="space-y-2">
                                                         <Label>Línea 1 (Itálica Dorada)</Label>
-                                                        <Input value={data.content.hero_title_1 || ''} onChange={(e) => updateContent('hero_title_1', e.target.value)} placeholder="Diseño, papel y experiencias" />
+                                                        <Input value={data.content.hero_title_1 || ''} onChange={(e) => updateContent('hero_title_1', e.target.value)} placeholder="Imprimimos" />
                                                     </div>
                                                     <div className="space-y-2">
                                                         <Label>Línea 2 (Negrita)</Label>
-                                                        <Input value={data.content.hero_title_2 || ''} onChange={(e) => updateContent('hero_title_2', e.target.value)} placeholder="creadas" />
+                                                        <Input value={data.content.hero_title_2 || ''} onChange={(e) => updateContent('hero_title_2', e.target.value)} placeholder="tus ideas." />
                                                     </div>
                                                     <div className="space-y-2">
                                                         <Label>Línea 3 (Negrita)</Label>
-                                                        <Input value={data.content.hero_title_3 || ''} onChange={(e) => updateContent('hero_title_3', e.target.value)} placeholder="para hacer especiales" />
+                                                        <Input value={data.content.hero_title_3 || ''} onChange={(e) => updateContent('hero_title_3', e.target.value)} placeholder="Creamos experiencias." />
                                                     </div>
                                                     <div className="space-y-2">
                                                         <Label>Línea 4 (Itálica Dorada)</Label>
-                                                        <Input value={data.content.hero_title_4 || ''} onChange={(e) => updateContent('hero_title_4', e.target.value)} placeholder="tus ideas." />
+                                                        <Input value={data.content.hero_title_4 || ''} onChange={(e) => updateContent('hero_title_4', e.target.value)} placeholder="Diseñamos soluciones." />
                                                     </div>
                                                 </div>
                                                 <div className="space-y-2 mt-4">

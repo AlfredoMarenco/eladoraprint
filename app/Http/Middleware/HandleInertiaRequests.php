@@ -63,6 +63,10 @@ class HandleInertiaRequests extends Middleware
             'crm_settings' => [
                 'currency' => BusinessSetting::get('default_currency', 'MXN'),
                 'company_name' => BusinessSetting::get('company_name', 'Eladora'),
+                'company_email' => BusinessSetting::get('company_email', 'eladoraprint@gmail.com'),
+                'company_phone' => BusinessSetting::get('company_phone', '9993 09 63 60'),
+                'company_address' => BusinessSetting::get('company_address', 'Mérida, Yucatán.'),
+                'company_tagline' => BusinessSetting::get('company_tagline', 'Taller de Impresión Fina • Diseño • Experiencias'),
                 'date_format' => BusinessSetting::get('date_format', 'd/m/Y'),
                 'document_logo_url' => ($docLogo = BusinessSetting::get('company_logo_path', '')) && Storage::disk('public')->exists($docLogo)
                     ? '/storage/'.ltrim($docLogo, '/')
