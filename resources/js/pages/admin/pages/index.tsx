@@ -12,8 +12,8 @@ export default function Index({ pages }: { pages: any }) {
                 
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-primary">Páginas Dinámicas</h1>
-                        <p className="text-muted-foreground">Administra páginas web creadas con el constructor visual.</p>
+                        <h1 className="text-3xl font-bold tracking-tight text-primary">Páginas y constructor</h1>
+                        <p className="text-muted-foreground">Administra las páginas del sitio público. El constructor visual por bloques se habilitará en una etapa posterior.</p>
                     </div>
                     <Button asChild>
                         <Link href={adminPagesCreate()}>
@@ -119,7 +119,11 @@ export default function Index({ pages }: { pages: any }) {
 Index.layout = {
     breadcrumbs: [
         {
-            title: 'Páginas',
+            title: 'Sitio Web CMS',
+            href: '/admin/cms',
+        },
+        {
+            title: 'Páginas y constructor',
             href: '/admin/pages',
         },
     ],

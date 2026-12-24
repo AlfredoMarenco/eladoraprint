@@ -11,8 +11,8 @@ export default function Index({ categories }: { categories: any }) {
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-primary">Categorías</h1>
-                        <p className="text-muted-foreground">Administra las categorías de tus proyectos.</p>
+                        <h1 className="text-3xl font-bold tracking-tight text-primary">Categorías y colecciones</h1>
+                        <p className="text-muted-foreground">Administra las categorías de tus proyectos y futuras colecciones comerciales o de temporada.</p>
                     </div>
                     <Button asChild>
                         <Link href={adminCategoriesCreate()}>
@@ -109,3 +109,16 @@ export default function Index({ categories }: { categories: any }) {
         </>
     );
 }
+
+Index.layout = {
+    breadcrumbs: [
+        {
+            title: 'Sitio Web CMS',
+            href: '/admin/cms',
+        },
+        {
+            title: 'Categorías y colecciones',
+            href: '/admin/categories',
+        },
+    ],
+};

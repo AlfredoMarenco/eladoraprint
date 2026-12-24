@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\CmsController;
 use App\Http\Controllers\Admin\CrmApprovalController;
 use App\Http\Controllers\Admin\CrmCalendarController;
 use App\Http\Controllers\Admin\CrmDashboardController;
@@ -133,6 +134,18 @@ Route::post('crm-settings/company-info', [CrmSettingController::class, 'updateCo
 | Website & Portfolio CMS Management Routes
 |--------------------------------------------------------------------------
 */
+Route::prefix('cms')->name('cms.')->group(function () {
+    Route::get('/', [CmsController::class, 'overview'])->name('overview');
+    Route::get('/appearance', [CmsController::class, 'appearance'])->name('appearance');
+    Route::get('/navigation', [CmsController::class, 'navigation'])->name('navigation');
+    Route::get('/media', [CmsController::class, 'media'])->name('media');
+    Route::get('/divisions', [CmsController::class, 'divisions'])->name('divisions');
+    Route::get('/banners', [CmsController::class, 'banners'])->name('banners');
+    Route::get('/forms', [CmsController::class, 'forms'])->name('forms');
+    Route::get('/seo', [CmsController::class, 'seo'])->name('seo');
+    Route::get('/settings', [CmsController::class, 'settings'])->name('settings');
+});
+
 Route::resource('pages', PageController::class);
 Route::resource('projects', ProjectController::class);
 Route::resource('categories', CategoryController::class);

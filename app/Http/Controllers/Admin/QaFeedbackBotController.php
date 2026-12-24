@@ -221,6 +221,25 @@ class QaFeedbackBotController extends Controller
     /**
      * @return array<int, array<string, mixed>>
      */
+    private static function normalizeReportsPayload(mixed $decoded): array
+    {
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        if (isset($decoded['reports']) && is_array($decoded['reports'])) {
+            $decoded = $decoded['reports'];
+        }
+
+        return array_values(array_filter(
+            $decoded,
+            static fn (mixed $item): bool => is_array($item) && ! empty($item['id'])
+        ));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public static function readReports(): array
     {
         self::ensureStorageDirectories();
@@ -237,7 +256,7 @@ class QaFeedbackBotController extends Controller
 
         $decoded = json_decode($contents, true);
 
-        return is_array($decoded) ? array_values($decoded) : [];
+        return self::normalizeReportsPayload($decoded);
     }
 
     /**
@@ -285,7 +304,7 @@ class QaFeedbackBotController extends Controller
 
             $contents = stream_get_contents($handle);
             $decoded = is_string($contents) && trim($contents) !== '' ? json_decode($contents, true) : [];
-            $reports = is_array($decoded) ? array_values($decoded) : [];
+            $reports = self::normalizeReportsPayload($decoded);
 
             [$updatedReports, $result] = $callback($reports);
 

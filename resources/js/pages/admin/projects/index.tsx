@@ -21,8 +21,8 @@ export default function Index({ projects }: { projects: any }) {
                 
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-primary">Proyectos</h1>
-                        <p className="text-muted-foreground">Administra tu portafolio de proyectos.</p>
+                        <h1 className="text-3xl font-bold tracking-tight text-primary">Proyectos y portafolio</h1>
+                        <p className="text-muted-foreground">Administra tu portafolio de proyectos y trabajos realizados.</p>
                     </div>
                     <Button asChild>
                         <Link href={adminProjectsCreate()}>
@@ -146,7 +146,11 @@ export default function Index({ projects }: { projects: any }) {
 Index.layout = {
     breadcrumbs: [
         {
-            title: 'Proyectos',
+            title: 'Sitio Web CMS',
+            href: '/admin/cms',
+        },
+        {
+            title: 'Proyectos y portafolio',
             href: '/admin/projects',
         },
     ],

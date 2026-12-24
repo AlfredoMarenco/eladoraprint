@@ -24,7 +24,10 @@ export default function ProductIndex({ products }: { products: any }) {
             <Head title="Productos" />
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold">Administrar Productos</h2>
+                    <div>
+                        <h2 className="text-xl font-semibold">Productos y tienda</h2>
+                        <p className="text-sm text-muted-foreground">Administra los productos, precios y disponibilidad de tu tienda en línea.</p>
+                    </div>
                     <Button asChild>
                         <Link href={create()}>
                             <Plus className="mr-2 h-4 w-4" />
@@ -136,4 +139,15 @@ export default function ProductIndex({ products }: { products: any }) {
     );
 }
 
-ProductIndex.layout = { breadcrumbs };
+ProductIndex.layout = {
+    breadcrumbs: [
+        {
+            title: 'Sitio Web CMS',
+            href: '/admin/cms',
+        },
+        {
+            title: 'Productos y tienda',
+            href: '/admin/products',
+        },
+    ],
+};
