@@ -7,10 +7,12 @@ use App\Models\CmsBanner;
 use App\Models\CmsConfig;
 use App\Models\CmsDivision;
 use App\Models\CmsMedia;
+use App\Models\CmsTemplate;
 use App\Models\Page;
 use App\Models\ProductImage;
 use App\Models\Project;
 use App\Models\ProjectImage;
+use Illuminate\Support\Facades\Schema;
 
 class CmsMediaUsageService
 {
@@ -76,6 +78,16 @@ class CmsMediaUsageService
             $locations[] = 'Producto: '.($pri->product?->name ?? "#{$pri->product_id}");
         }
 
+        // 8. Plantillas reutilizables
+        if (Schema::hasTable('cms_templates')) {
+            foreach (CmsTemplate::all(['id', 'name', 'payload']) as $tpl) {
+                $encoded = json_encode($tpl->payload, JSON_UNESCAPED_SLASHES) ?: '';
+                if (self::containsRef($encoded, $url, $diskPath)) {
+                    $locations[] = "Plantilla: {$tpl->name}";
+                }
+            }
+        }
+
         return array_values(array_unique($locations));
     }
 
@@ -116,6 +128,15 @@ class CmsMediaUsageService
             $draft = self::replaceRecursive($div->draft_data, $oldUrl, $newUrl);
             if ($gal !== $div->gallery || $draft !== $div->draft_data) {
                 $div->update(['gallery' => $gal, 'draft_data' => $draft]);
+            }
+        }
+
+        if (Schema::hasTable('cms_templates')) {
+            foreach (CmsTemplate::all() as $tpl) {
+                $payload = self::replaceRecursive($tpl->payload, $oldUrl, $newUrl);
+                if ($payload !== $tpl->payload) {
+                    $tpl->update(['payload' => $payload]);
+                }
             }
         }
     }

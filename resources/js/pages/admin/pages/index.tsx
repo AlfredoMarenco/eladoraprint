@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Plus, Edit, Trash2, Copy, Eye, Globe, EyeOff } from 'lucide-react';
 
 export default function Index({ pages }: { pages: any }) {
+    const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
     return (
         <>
             <Head title="Páginas y constructor - Sitio Web CMS" />
@@ -103,11 +113,8 @@ export default function Index({ pages }: { pages: any }) {
                                                             variant="ghost"
                                                             size="sm"
                                                             className="text-destructive hover:text-destructive"
-                                                            onClick={() => {
-                                                                if (confirm(`¿Eliminar la página "${page.title}"?`)) {
-                                                                    router.post(`/admin/pages/${page.id}`, { _method: 'DELETE' });
-                                                                }
-                                                            }}
+                                                            title="Eliminar página"
+                                                            onClick={() => setDeleteTarget(page)}
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
@@ -122,6 +129,33 @@ export default function Index({ pages }: { pages: any }) {
                     </CardContent>
                 </Card>
             </div>
+
+            <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Eliminar página</DialogTitle>
+                        <DialogDescription>
+                            ¿Estás segura de eliminar la página "{deleteTarget?.title}"? Esta acción eliminará su borrador y su historial de versiones.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                if (!deleteTarget) return;
+                                router.post(`/admin/pages/${deleteTarget.id}/delete`, {}, {
+                                    onFinish: () => setDeleteTarget(null),
+                                });
+                            }}
+                        >
+                            Eliminar definitivamente
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

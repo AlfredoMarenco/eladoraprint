@@ -9,6 +9,7 @@ use App\Models\CmsDivision;
 use App\Models\CmsForm;
 use App\Models\CmsMedia;
 use App\Models\CmsMediaFolder;
+use App\Models\CmsTemplate;
 use App\Models\Page;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -194,6 +195,247 @@ class CmsBootstrapService
                 'has_unpublished_changes' => false,
                 'published_at' => now(),
             ]);
+        }
+
+        // 8. Seed editable Division landing pages (eladora-print, eladora-moments, eladora-studio)
+        self::ensureDivisionPagesInitialized();
+
+        // 9. Backfill empty existing pages (e.g. portafolio, sobre-eladora) without changing publish state
+        foreach (Page::all() as $existingPage) {
+            if (empty($existingPage->draft_blocks) && empty($existingPage->published_blocks)) {
+                $fallbackBlocks = [
+                    [
+                        'id' => 'blk-'.Str::random(6),
+                        'type' => 'heading',
+                        'hidden' => false,
+                        'data' => [
+                            'eyebrow' => 'ELADORA',
+                            'text' => $existingPage->title,
+                            'subtitle' => $existingPage->seo_description ?: 'Contenido editable desde el Constructor Visual.',
+                            'level' => 'h1',
+                        ],
+                        'style' => ['textAlign' => 'center', 'paddingY' => 'lg', 'bgColor' => '#FFFBF4'],
+                    ],
+                ];
+                $existingPage->update([
+                    'draft_blocks' => $fallbackBlocks,
+                    'published_blocks' => $existingPage->is_published ? $fallbackBlocks : [],
+                ]);
+            }
+        }
+
+        // 10. Seed starter reusable templates
+        self::ensureTemplatesInitialized();
+    }
+
+    public static function ensureDivisionPagesInitialized(): void
+    {
+        $divisionPages = [
+            [
+                'slug' => 'eladora-print',
+                'title' => 'Eladora Print',
+                'seo_title' => 'Eladora Print — Papelería Social y Creativa',
+                'seo_description' => 'Papelería fina, invitaciones impresas, etiquetas, empaques y detalles personalizados.',
+                'eyebrow' => 'ELADORA PRINT',
+                'subtitle' => 'Papelería fina, invitaciones, etiquetas, empaques y piezas personalizadas con acabados artesanales.',
+                'image' => '/images/eladora_print.jpg',
+                'division_slug' => 'eladora-print',
+            ],
+            [
+                'slug' => 'eladora-moments',
+                'title' => 'Eladora Moments',
+                'seo_title' => 'Eladora Moments — Barra Creativa para Eventos',
+                'seo_description' => 'Personalización en vivo frente a tus invitados para bodas, cumpleaños y eventos corporativos.',
+                'eyebrow' => 'ELADORA MOMENTS',
+                'subtitle' => 'Experiencias de personalización en vivo para hacer inolvidable tu evento.',
+                'image' => '/images/eladora_moments.jpg',
+                'division_slug' => 'eladora-moments',
+            ],
+            [
+                'slug' => 'eladora-studio',
+                'title' => 'Eladora Studio',
+                'seo_title' => 'Eladora Studio — Diseño Digital y Soluciones Creativas',
+                'seo_description' => 'Identidad visual, diseño web, invitaciones digitales y consultoría creativa.',
+                'eyebrow' => 'ELADORA STUDIO',
+                'subtitle' => 'Diseño estratégico, identidad visual y experiencias digitales para marcas y eventos.',
+                'image' => '/images/eladora_studio.jpg',
+                'division_slug' => 'eladora-studio',
+            ],
+        ];
+
+        foreach ($divisionPages as $dp) {
+            if (Page::where('slug', $dp['slug'])->exists()) {
+                continue;
+            }
+
+            $blocks = [
+                [
+                    'id' => 'blk-div-hero-'.Str::random(4),
+                    'type' => 'banner',
+                    'hidden' => false,
+                    'data' => [
+                        'title_dark' => $dp['title'],
+                        'title_accent' => 'por Eladora',
+                        'subtitle' => $dp['subtitle'],
+                        'button_label' => 'Cotizar por WhatsApp',
+                        'button_href' => 'whatsapp',
+                    ],
+                    'style' => [
+                        'bgGradient' => 'linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 50%, #FFE8B6 100%)',
+                        'textAlign' => 'center',
+                        'paddingY' => 'lg',
+                    ],
+                ],
+                [
+                    'id' => 'blk-div-info-'.Str::random(4),
+                    'type' => 'divisions',
+                    'hidden' => false,
+                    'data' => [
+                        'title' => $dp['title'],
+                        'subtitle' => $dp['subtitle'],
+                        'selected_slugs' => [$dp['division_slug']],
+                    ],
+                    'style' => ['bgColor' => '#FFFBF4', 'paddingY' => 'md'],
+                ],
+                [
+                    'id' => 'blk-div-proj-'.Str::random(4),
+                    'type' => 'projects',
+                    'hidden' => false,
+                    'data' => [
+                        'title' => 'Proyectos recientes',
+                        'mode' => 'featured',
+                        'limit' => 3,
+                    ],
+                    'style' => ['bgColor' => '#FFFFFF', 'paddingY' => 'md', 'columns' => 3],
+                ],
+                [
+                    'id' => 'blk-div-faq-'.Str::random(4),
+                    'type' => 'faq',
+                    'hidden' => false,
+                    'data' => [
+                        'title' => 'Preguntas frecuentes',
+                        'items' => [
+                            ['question' => '¿Con cuánto tiempo debo hacer mi pedido?', 'answer' => 'Recomendamos anticipar al menos 2 a 3 semanas para diseño y producción artesanal.'],
+                            ['question' => '¿Cómo solicito una cotización personalizada?', 'answer' => 'Escríbenos por WhatsApp o llena nuestro formulario de contacto con tu fecha y cantidad estimada.'],
+                        ],
+                    ],
+                    'style' => ['bgColor' => '#FFFBF4', 'paddingY' => 'md'],
+                ],
+            ];
+
+            Page::create([
+                'title' => $dp['title'],
+                'slug' => $dp['slug'],
+                'seo_title' => $dp['seo_title'],
+                'seo_description' => $dp['seo_description'],
+                'content' => [],
+                'draft_blocks' => $blocks,
+                'published_blocks' => $blocks,
+                'is_published' => true,
+                'has_unpublished_changes' => false,
+                'published_at' => now(),
+            ]);
+        }
+    }
+
+    public static function ensureTemplatesInitialized(): void
+    {
+        if (! Schema::hasTable('cms_templates') || CmsTemplate::count() > 0) {
+            return;
+        }
+
+        $starters = [
+            [
+                'name' => 'Portada Editorial Champagne',
+                'type' => 'section',
+                'category' => 'Hero y Banners',
+                'description' => 'Sección de bienvenida con degradado champagne, título editorial y botón CTA.',
+                'payload' => [
+                    'id' => 'tpl-hero',
+                    'type' => 'banner',
+                    'hidden' => false,
+                    'data' => [
+                        'title_dark' => 'Diseñamos detalles',
+                        'title_accent' => 'inolvidables',
+                        'subtitle' => 'Papelería fina, experiencias en vivo y diseño estratégico hecho a tu medida.',
+                        'button_label' => 'Solicitar cotización',
+                        'button_href' => 'whatsapp',
+                    ],
+                    'style' => [
+                        'bgGradient' => 'linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 45%, #FFE8B6 100%)',
+                        'textAlign' => 'center',
+                        'paddingY' => 'lg',
+                    ],
+                ],
+            ],
+            [
+                'name' => 'Grid 3 Tarjetas Informativas',
+                'type' => 'section',
+                'category' => 'Tarjetas e Iconos',
+                'description' => 'Tres tarjetas estilizadas con imagen, título, texto y botón.',
+                'payload' => [
+                    'id' => 'tpl-cards',
+                    'type' => 'info_cards',
+                    'hidden' => false,
+                    'data' => [
+                        'title' => 'Nuestras especialidades',
+                        'subtitle' => 'Calidad artesanal en cada detalle.',
+                        'items' => [
+                            ['badge' => 'PRINT', 'title' => 'Papelería Social', 'description' => 'Invitaciones, menús y papelería fina.', 'image' => '/images/eladora_print.jpg', 'button_label' => 'Ver más', 'button_href' => '/eladora-print'],
+                            ['badge' => 'MOMENTS', 'title' => 'Barra Creativa', 'description' => 'Personalización en vivo para eventos.', 'image' => '/images/eladora_moments.jpg', 'button_label' => 'Ver más', 'button_href' => '/eladora-moments'],
+                            ['badge' => 'STUDIO', 'title' => 'Diseño Digital', 'description' => 'Identidad de marca y soluciones web.', 'image' => '/images/eladora_studio.jpg', 'button_label' => 'Ver más', 'button_href' => '/eladora-studio'],
+                        ],
+                    ],
+                    'style' => ['bgColor' => '#FFFFFF', 'paddingY' => 'md', 'columns' => 3],
+                ],
+            ],
+            [
+                'name' => 'Preguntas Frecuentes Acordeón',
+                'type' => 'section',
+                'category' => 'Interactivos',
+                'description' => 'Acordeón interactivo para resolver dudas de clientes.',
+                'payload' => [
+                    'id' => 'tpl-faq',
+                    'type' => 'faq',
+                    'hidden' => false,
+                    'data' => [
+                        'title' => 'Preguntas frecuentes',
+                        'items' => [
+                            ['question' => '¿Hacen envíos a todo México?', 'answer' => 'Sí, realizamos envíos seguros a toda la República Mexicana desde Mérida, Yucatán.'],
+                            ['question' => '¿Cuál es el anticipo para iniciar?', 'answer' => 'Trabajamos con el 50% de anticipo para iniciar diseño y producción.'],
+                        ],
+                    ],
+                    'style' => ['bgColor' => '#FFFBF4', 'paddingY' => 'md'],
+                ],
+            ],
+            [
+                'name' => 'Llamado a la Acción WhatsApp',
+                'type' => 'section',
+                'category' => 'Conversión',
+                'description' => 'Banner de cierre con contacto directo a WhatsApp y correo.',
+                'payload' => [
+                    'id' => 'tpl-cta',
+                    'type' => 'banner',
+                    'hidden' => false,
+                    'data' => [
+                        'title_dark' => 'Hagamos algo bonito',
+                        'title_accent' => 'en conjunto',
+                        'subtitle' => 'Cuéntanos tu idea y la convertimos en realidad.',
+                        'button_label' => 'Escribir por WhatsApp',
+                        'button_href' => 'whatsapp',
+                        'show_email' => true,
+                    ],
+                    'style' => [
+                        'bgGradient' => 'linear-gradient(90deg, #FFFDF8 0%, #FFF4DA 50%, #FFE6B0 100%)',
+                        'textAlign' => 'center',
+                        'paddingY' => 'md',
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($starters as $tpl) {
+            CmsTemplate::create($tpl);
         }
     }
 

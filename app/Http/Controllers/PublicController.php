@@ -197,15 +197,15 @@ class PublicController extends Controller
                 ->where('is_published', true)
                 ->orderByDesc('is_featured')
                 ->latest()
-                ->take(6)
+                ->take(50)
                 ->get(),
             'featured_products' => Product::with('images')
                 ->where('is_active', true)
                 ->orderByDesc('is_featured')
                 ->latest()
-                ->take(6)
+                ->take(50)
                 ->get(),
-            'testimonials' => Testimonial::latest()->take(6)->get(),
+            'testimonials' => Testimonial::latest()->take(20)->get(),
             'forms' => CmsForm::where('is_active', true)->get(),
         ];
     }

@@ -186,6 +186,12 @@ Route::prefix('cms')->name('cms.')->group(function () {
 Route::post('pages/{page}/publish', [PageController::class, 'publish'])->name('pages.publish');
 Route::post('pages/{page}/toggle-publish', [PageController::class, 'togglePublish'])->name('pages.toggle-publish');
 Route::post('pages/{page}/duplicate', [PageController::class, 'duplicate'])->name('pages.duplicate');
+Route::post('pages/{page}/save', [PageController::class, 'update'])->name('pages.post-save');
+Route::post('pages/{page}/autosave', [PageController::class, 'autosave'])->name('pages.autosave');
+Route::post('pages/{page}/delete', [PageController::class, 'destroy'])->name('pages.post-destroy');
+Route::post('pages/{page}/versions/{version}/restore', [PageController::class, 'restoreVersion'])->name('pages.versions.restore');
+Route::post('cms/templates', [PageController::class, 'storeTemplate'])->name('cms.templates.store');
+Route::post('cms/templates/{template}/delete', [PageController::class, 'destroyTemplate'])->name('cms.templates.destroy');
 Route::resource('pages', PageController::class);
 
 Route::post('projects/{project}/duplicate', [ProjectController::class, 'duplicate'])->name('projects.duplicate');
