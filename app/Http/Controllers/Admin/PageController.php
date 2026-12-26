@@ -209,7 +209,7 @@ class PageController extends Controller
             'seo_title' => $validated['seo_title'] ?? $page->seo_title,
             'seo_description' => $validated['seo_description'] ?? $page->seo_description,
             'og_image_url' => $validated['og_image_url'] ?? $page->og_image_url,
-            'noindex' => array_key_exists('noindex', $validated) ? (bool) $validated['noindex'] : $page->noindex,
+            'noindex' => (bool) ($validated['noindex'] ?? $page->noindex ?? false),
             'draft_blocks' => $blocks,
             'has_unpublished_changes' => true,
         ]);
