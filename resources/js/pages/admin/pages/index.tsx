@@ -105,7 +105,7 @@ export default function Index({ pages }: { pages: any }) {
                                                             className="text-destructive hover:text-destructive"
                                                             onClick={() => {
                                                                 if (confirm(`¿Eliminar la página "${page.title}"?`)) {
-                                                                    router.delete(`/admin/pages/${page.id}`);
+                                                                    router.post(`/admin/pages/${page.id}`, { _method: 'DELETE' });
                                                                 }
                                                             }}
                                                         >

@@ -11,6 +11,7 @@ use App\Models\CmsDivision;
 use App\Models\CmsForm;
 use App\Models\CmsFormSubmission;
 use App\Models\CmsMedia;
+use App\Models\CmsMediaFolder;
 use App\Models\Opportunity;
 use App\Models\Order;
 use App\Models\Page;
@@ -19,6 +20,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\Testimonial;
 use App\Services\CmsBootstrapService;
+use App\Services\CmsMediaUsageService;
 use App\Services\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -186,15 +188,18 @@ class CmsController extends Controller
     }
 
     // ------------------------------------------------------------------
-    // 5. BIBLIOTECA MULTIMEDIA
+    // 5. BIBLIOTECA MULTIMEDIA Y CARPETAS
     // ------------------------------------------------------------------
     public function media(Request $request): Response|JsonResponse
     {
         CmsBootstrapService::ensureInitialized();
+        CmsBootstrapService::ensureMediaFoldersInitialized();
 
-        $query = CmsMedia::query()->latest();
+        $query = CmsMedia::with('folderRelation:id,name,slug,parent_id')->latest();
 
-        if ($folder = $request->string('folder')->trim()->toString()) {
+        if ($folderId = $request->integer('folder_id')) {
+            $query->where('folder_id', $folderId);
+        } elseif ($folder = $request->string('folder')->trim()->toString()) {
             if ($folder !== 'all') {
                 $query->where('folder', $folder);
             }
@@ -209,18 +214,26 @@ class CmsController extends Controller
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('original_name', 'like', "%{$search}%")
                     ->orWhere('filename', 'like', "%{$search}%")
-                    ->orWhere('alt_text', 'like', "%{$search}%");
+                    ->orWhere('alt_text', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
         $items = $query->get()->map(function (CmsMedia $item) {
-            $item->setAttribute('usage_count', $this->countMediaUsage($item->url));
+            $usages = CmsMediaUsageService::getUsageLocations($item);
+            $item->setAttribute('usages', $usages);
+            $item->setAttribute('usage_count', count($usages));
+            $item->setAttribute('folder_name', $item->folderRelation?->name ?? Str::title(str_replace('-', ' ', (string) $item->folder)));
 
             return $item;
         });
 
-        $folders = CmsMedia::query()->select('folder')->distinct()->pluck('folder')->values();
+        $folders = CmsMediaFolder::withCount(['mediaItems', 'children'])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
 
         if ($request->boolean('json') || $request->wantsJson()) {
             return response()->json([
@@ -237,17 +250,39 @@ class CmsController extends Controller
 
     public function uploadMedia(Request $request, ImageUploadService $imageService): JsonResponse|RedirectResponse
     {
+        CmsBootstrapService::ensureMediaFoldersInitialized();
+
         $request->validate([
             'files' => 'required|array|min:1',
-            'files.*' => 'required|file|max:20480',
+            'files.*' => 'required|file|mimes:jpg,jpeg,png,webp,gif,svg,ico,pdf,mp4,webm,mov|max:20480',
+            'folder_id' => 'nullable|integer|exists:cms_media_folders,id',
             'folder' => 'nullable|string|max:80',
+            'custom_name' => 'nullable|string|max:255',
             'alt_text' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
         ]);
 
-        $folder = Str::slug($request->string('folder')->toString() ?: 'general') ?: 'general';
-        $created = [];
+        $targetFolder = null;
+        if ($fid = $request->integer('folder_id')) {
+            $targetFolder = CmsMediaFolder::find($fid);
+        } elseif ($folderInput = $request->string('folder')->trim()->toString()) {
+            $slug = Str::slug($folderInput) ?: 'recursos-generales';
+            $targetFolder = CmsMediaFolder::firstOrCreate(
+                ['slug' => $slug, 'parent_id' => null],
+                ['name' => Str::title(str_replace('-', ' ', $slug)), 'sort_order' => 50]
+            );
+        }
 
-        foreach ($request->file('files', []) as $file) {
+        if (! $targetFolder) {
+            $targetFolder = CmsMediaFolder::where('slug', 'recursos-generales')->first()
+                ?? CmsMediaFolder::first();
+        }
+
+        $folderSlug = $targetFolder?->slug ?? 'general';
+        $created = [];
+        $files = $request->file('files', []);
+
+        foreach ($files as $idx => $file) {
             $mime = (string) $file->getMimeType();
             $ext = strtolower($file->getClientOriginalExtension() ?: '');
             $fileType = match (true) {
@@ -257,20 +292,32 @@ class CmsController extends Controller
                 default => 'image',
             };
 
-            $diskPath = $imageService->handleUpload($file, "cms/{$folder}");
+            $diskPath = $imageService->handleUpload($file, "cms/{$folderSlug}");
+            $meta = $imageService->inspectStoredFile($diskPath);
             $url = '/storage/'.ltrim($diskPath, '/');
-            $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'archivo';
+            $origFileName = $file->getClientOriginalName();
+            $baseTitle = pathinfo($origFileName, PATHINFO_FILENAME) ?: 'archivo';
+            $customName = trim((string) $request->input('custom_name', ''));
+            $visibleName = $customName !== ''
+                ? (count($files) > 1 ? "{$customName} (".($idx + 1).')' : $customName)
+                : $baseTitle;
 
             $created[] = CmsMedia::create([
-                'folder' => $folder,
-                'name' => $origName,
+                'folder_id' => $targetFolder?->id,
+                'folder' => $folderSlug,
+                'name' => $visibleName,
+                'original_name' => $origFileName,
                 'filename' => basename($diskPath),
                 'disk_path' => $diskPath,
                 'url' => $url,
-                'mime_type' => $mime,
+                'mime_type' => $meta['mime_type'] ?? $mime,
+                'extension' => $meta['extension'] ?: $ext,
                 'file_type' => $fileType,
-                'size_bytes' => $file->getSize() ?: 0,
-                'alt_text' => $request->input('alt_text') ?: $origName,
+                'size_bytes' => $meta['size_bytes'] ?: ($file->getSize() ?: 0),
+                'width' => $meta['width'],
+                'height' => $meta['height'],
+                'alt_text' => $request->input('alt_text') ?: $visibleName,
+                'description' => $request->input('description'),
             ]);
         }
 
@@ -278,50 +325,84 @@ class CmsController extends Controller
             return response()->json(['created' => $created], 201);
         }
 
-        return back()->with('success', count($created).' archivo(s) subido(s) a la biblioteca.');
+        return back()->with('success', count($created).' archivo(s) subido(s) correctamente.');
     }
 
     public function updateMedia(Request $request, CmsMedia $cmsMedia): RedirectResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'folder' => 'required|string|max:80',
+            'folder_id' => 'nullable|integer|exists:cms_media_folders,id',
             'alt_text' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
         ]);
 
-        $validated['folder'] = Str::slug($validated['folder']) ?: 'general';
-        $cmsMedia->update($validated);
+        $updateData = [
+            'name' => trim($validated['name']),
+            'alt_text' => $validated['alt_text'] ?? null,
+            'description' => $validated['description'] ?? null,
+        ];
 
-        return back()->with('success', 'Archivo actualizado.');
+        if (! empty($validated['folder_id'])) {
+            $folder = CmsMediaFolder::find($validated['folder_id']);
+            if ($folder) {
+                $updateData['folder_id'] = $folder->id;
+                $updateData['folder'] = $folder->slug;
+            }
+        }
+
+        // Conserva url y disk_path intactos para no romper referencias
+        $cmsMedia->update($updateData);
+
+        return back()->with('success', 'Metadatos del archivo actualizados.');
     }
 
     public function replaceMedia(Request $request, CmsMedia $cmsMedia, ImageUploadService $imageService): RedirectResponse
     {
         $request->validate([
-            'file' => 'required|file|max:20480',
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp,gif,svg,ico,pdf,mp4,webm,mov|max:20480',
         ]);
 
         $file = $request->file('file');
-        $folder = $cmsMedia->folder ?: 'general';
-        $newPath = $imageService->handleUpload($file, "cms/{$folder}");
+        $folderSlug = $cmsMedia->folder ?: 'general';
+        $oldUrl = $cmsMedia->url;
+        $newPath = $imageService->handleUpload($file, "cms/{$folderSlug}");
+        $meta = $imageService->inspectStoredFile($newPath);
+        $newUrl = '/storage/'.ltrim($newPath, '/');
 
         if (! str_starts_with($cmsMedia->disk_path, '/images/') && Storage::disk('public')->exists($cmsMedia->disk_path)) {
             Storage::disk('public')->delete($cmsMedia->disk_path);
         }
 
         $cmsMedia->update([
+            'original_name' => $file->getClientOriginalName(),
             'filename' => basename($newPath),
             'disk_path' => $newPath,
-            'url' => '/storage/'.ltrim($newPath, '/'),
-            'mime_type' => (string) $file->getMimeType(),
-            'size_bytes' => $file->getSize() ?: 0,
+            'url' => $newUrl,
+            'mime_type' => $meta['mime_type'] ?? (string) $file->getMimeType(),
+            'extension' => $meta['extension'],
+            'size_bytes' => $meta['size_bytes'] ?: ($file->getSize() ?: 0),
+            'width' => $meta['width'],
+            'height' => $meta['height'],
         ]);
 
-        return back()->with('success', 'Archivo reemplazado correctamente.');
+        CmsMediaUsageService::replaceUrlReferences($oldUrl, $newUrl);
+
+        return back()->with('success', 'Archivo reemplazado conservando sus referencias.');
     }
 
-    public function destroyMedia(CmsMedia $cmsMedia): RedirectResponse
+    public function destroyMedia(CmsMedia $cmsMedia): RedirectResponse|JsonResponse
     {
+        $usages = CmsMediaUsageService::getUsageLocations($cmsMedia);
+        if (count($usages) > 0) {
+            $msg = 'No se puede eliminar porque está en uso en: '.implode(', ', $usages).'.';
+            if (request()->wantsJson()) {
+                return response()->json(['message' => $msg, 'usages' => $usages], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
         if (! str_starts_with($cmsMedia->disk_path, '/images/') && Storage::disk('public')->exists($cmsMedia->disk_path)) {
             Storage::disk('public')->delete($cmsMedia->disk_path);
         }
@@ -331,19 +412,118 @@ class CmsController extends Controller
         return back()->with('success', 'Archivo eliminado de la biblioteca.');
     }
 
-    private function countMediaUsage(string $url): int
+    public function downloadMedia(CmsMedia $cmsMedia)
     {
-        if ($url === '') {
-            return 0;
+        $absPath = str_starts_with((string) $cmsMedia->disk_path, '/images/')
+            ? public_path(ltrim((string) $cmsMedia->disk_path, '/'))
+            : storage_path('app/public/'.ltrim((string) $cmsMedia->disk_path, '/'));
+
+        if (! is_file($absPath)) {
+            abort(404, 'Archivo no encontrado.');
         }
 
-        $count = 0;
-        $count += CmsDivision::where('cover_image_url', $url)->orWhere('logo_url', $url)->count();
-        $count += CmsBanner::where('image_url', $url)->count();
-        $count += Category::where('image_url', $url)->count();
-        $count += Page::where('og_image_url', $url)->count();
+        $ext = $cmsMedia->extension ?: pathinfo($absPath, PATHINFO_EXTENSION);
+        $downloadName = Str::slug($cmsMedia->name ?: 'archivo').($ext ? ".{$ext}" : '');
 
-        return $count;
+        return response()->download($absPath, $downloadName);
+    }
+
+    public function bulkMoveMedia(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'media_ids' => 'required|array|min:1',
+            'media_ids.*' => 'integer|exists:cms_media,id',
+            'folder_id' => 'required|integer|exists:cms_media_folders,id',
+        ]);
+
+        $folder = CmsMediaFolder::findOrFail($validated['folder_id']);
+        CmsMedia::whereIn('id', $validated['media_ids'])->update([
+            'folder_id' => $folder->id,
+            'folder' => $folder->slug,
+        ]);
+
+        return back()->with('success', count($validated['media_ids'])." archivo(s) movido(s) a '{$folder->name}'.");
+    }
+
+    public function bulkDestroyMedia(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'media_ids' => 'required|array|min:1',
+            'media_ids.*' => 'integer|exists:cms_media,id',
+        ]);
+
+        $deleted = 0;
+        $protected = [];
+
+        foreach (CmsMedia::whereIn('id', $validated['media_ids'])->get() as $item) {
+            $usages = CmsMediaUsageService::getUsageLocations($item);
+            if (count($usages) > 0) {
+                $protected[] = $item->name;
+                continue;
+            }
+            if (! str_starts_with($item->disk_path, '/images/') && Storage::disk('public')->exists($item->disk_path)) {
+                Storage::disk('public')->delete($item->disk_path);
+            }
+            $item->delete();
+            $deleted++;
+        }
+
+        if (count($protected) > 0) {
+            return back()->with('info', "Eliminados: {$deleted}. Protegidos por estar en uso: ".implode(', ', $protected).'.');
+        }
+
+        return back()->with('success', "{$deleted} archivo(s) eliminado(s) correctamente.");
+    }
+
+    public function storeMediaFolder(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'parent_id' => 'nullable|integer|exists:cms_media_folders,id',
+        ]);
+
+        $slug = Str::slug($validated['name']) ?: 'carpeta';
+        CmsMediaFolder::create([
+            'parent_id' => $validated['parent_id'] ?? null,
+            'name' => trim($validated['name']),
+            'slug' => $slug,
+            'sort_order' => (CmsMediaFolder::max('sort_order') ?? 0) + 1,
+            'is_system' => false,
+        ]);
+
+        return back()->with('success', "Carpeta '{$validated['name']}' creada.");
+    }
+
+    public function updateMediaFolder(Request $request, CmsMediaFolder $folder): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'parent_id' => 'nullable|integer|exists:cms_media_folders,id',
+        ]);
+
+        $newParentId = $validated['parent_id'] ?? null;
+        if ($newParentId === $folder->id) {
+            return back()->with('error', 'Una carpeta no puede moverse dentro de sí misma.');
+        }
+
+        $folder->update([
+            'name' => trim($validated['name']),
+            'slug' => Str::slug($validated['name']) ?: $folder->slug,
+            'parent_id' => $newParentId,
+        ]);
+
+        return back()->with('success', 'Carpeta actualizada.');
+    }
+
+    public function destroyMediaFolder(CmsMediaFolder $folder): RedirectResponse
+    {
+        if ($folder->mediaItems()->exists() || $folder->children()->exists()) {
+            return back()->with('error', 'Solo se pueden eliminar carpetas vacías (sin archivos ni subcarpetas).');
+        }
+
+        $folder->delete();
+
+        return back()->with('success', 'Carpeta eliminada.');
     }
 
     // ------------------------------------------------------------------

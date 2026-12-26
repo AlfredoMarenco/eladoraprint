@@ -39,7 +39,7 @@ export default function ProductEdit({ product }: { product: any }) {
 
     const deleteProduct = () => {
         if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
-            router.delete(admin.products.destroy(product.id));
+            router.post(admin.products.destroy(product.id).url, { _method: 'DELETE' });
         }
     };
 

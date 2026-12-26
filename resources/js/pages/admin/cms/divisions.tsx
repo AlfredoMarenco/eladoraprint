@@ -20,9 +20,9 @@ export default function CmsDivisions({ divisions }: { divisions: any[] }) {
     };
 
     const saveDivision = (div: any, publish = true) => {
-        router.put(
+        router.post(
             `/admin/cms/divisions/${div.id}`,
-            { ...div, publish },
+            { ...div, publish, _method: 'PUT' },
             {
                 preserveScroll: true,
                 onSuccess: () => toast.success(`División "${div.name}" guardada.`),

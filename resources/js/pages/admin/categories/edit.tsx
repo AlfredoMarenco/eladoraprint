@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft } from 'lucide-react';
-import AppLayout from '@/layouts/app/app-sidebar-layout';
 import { toast } from 'sonner';
 
 export default function Edit({ category }: { category: any }) {
@@ -65,11 +64,10 @@ export default function Edit({ category }: { category: any }) {
     );
 }
 
-Edit.layout = (page: any) => {
-    const breadcrumbs = [
-        { title: 'Dashboard', href: admin.dashboard() },
-        { title: 'Categorías', href: admin.categories.index() },
+Edit.layout = {
+    breadcrumbs: [
+        { title: 'Sitio Web CMS', href: '/admin/cms' },
+        { title: 'Categorías y colecciones', href: '/admin/categories' },
         { title: 'Editar Categoría', href: '#' },
-    ];
-    return <AppLayout breadcrumbs={breadcrumbs}>{page}</AppLayout>;
+    ],
 };

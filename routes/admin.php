@@ -145,8 +145,16 @@ Route::prefix('cms')->name('cms.')->group(function () {
 
     Route::get('/media', [CmsController::class, 'media'])->name('media');
     Route::post('/media', [CmsController::class, 'uploadMedia'])->name('media.store');
-    Route::put('/media/{cmsMedia}', [CmsController::class, 'updateMedia'])->name('media.update');
+    Route::post('/media/bulk-move', [CmsController::class, 'bulkMoveMedia'])->name('media.bulk-move');
+    Route::post('/media/bulk-delete', [CmsController::class, 'bulkDestroyMedia'])->name('media.bulk-delete');
+    Route::post('/media/folders', [CmsController::class, 'storeMediaFolder'])->name('media.folders.store');
+    Route::post('/media/folders/{folder}/update', [CmsController::class, 'updateMediaFolder'])->name('media.folders.update');
+    Route::post('/media/folders/{folder}/delete', [CmsController::class, 'destroyMediaFolder'])->name('media.folders.destroy');
+    Route::post('/media/{cmsMedia}/update', [CmsController::class, 'updateMedia'])->name('media.post-update');
+    Route::post('/media/{cmsMedia}/delete', [CmsController::class, 'destroyMedia'])->name('media.post-destroy');
     Route::post('/media/{cmsMedia}/replace', [CmsController::class, 'replaceMedia'])->name('media.replace');
+    Route::get('/media/{cmsMedia}/download', [CmsController::class, 'downloadMedia'])->name('media.download');
+    Route::put('/media/{cmsMedia}', [CmsController::class, 'updateMedia'])->name('media.update');
     Route::delete('/media/{cmsMedia}', [CmsController::class, 'destroyMedia'])->name('media.destroy');
 
     Route::get('/divisions', [CmsController::class, 'divisions'])->name('divisions');

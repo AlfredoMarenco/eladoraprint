@@ -8,8 +8,10 @@ use App\Models\CmsConfig;
 use App\Models\CmsDivision;
 use App\Models\CmsForm;
 use App\Models\CmsMedia;
+use App\Models\CmsMediaFolder;
 use App\Models\Page;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class CmsBootstrapService
 {
@@ -152,6 +154,86 @@ class CmsBootstrapService
                 'confirmation_message' => '¡Gracias por escribirnos! Recibimos tu solicitud y nos pondremos en contacto contigo muy pronto.',
                 'is_active' => true,
             ]);
+        }
+
+        // 6. Seed Media Folders and backfill existing media folder_id without moving files
+        self::ensureMediaFoldersInitialized();
+    }
+
+    public static function ensureMediaFoldersInitialized(): void
+    {
+        if (! Schema::hasTable('cms_media_folders')) {
+            return;
+        }
+
+        $existingSlugs = CmsMedia::whereNull('folder_id')
+            ->whereNotNull('folder')
+            ->distinct()
+            ->pluck('folder');
+
+        foreach ($existingSlugs as $slugVal) {
+            $slug = Str::slug((string) $slugVal) ?: 'general';
+            $folder = CmsMediaFolder::where('slug', $slug)->whereNull('parent_id')->first();
+            if (! $folder) {
+                $prettyName = Str::title(str_replace('-', ' ', $slug));
+                $folder = CmsMediaFolder::create([
+                    'parent_id' => null,
+                    'name' => $prettyName,
+                    'slug' => $slug,
+                    'sort_order' => 50,
+                    'is_system' => false,
+                ]);
+            }
+            CmsMedia::whereNull('folder_id')->where('folder', $slugVal)->update(['folder_id' => $folder->id]);
+        }
+
+        foreach (CmsMedia::whereNull('extension')->orWhereNull('original_name')->get() as $m) {
+            $updates = [];
+            if (! $m->original_name) {
+                $updates['original_name'] = $m->filename ?: $m->name;
+            }
+            if (! $m->extension) {
+                $updates['extension'] = strtolower(pathinfo((string) $m->filename, PATHINFO_EXTENSION) ?: 'jpg');
+            }
+            if (($m->width === null || $m->height === null) && in_array($m->file_type, ['image', 'graphic'], true)) {
+                $absPath = str_starts_with((string) $m->disk_path, '/images/')
+                    ? public_path(ltrim((string) $m->disk_path, '/'))
+                    : storage_path('app/public/'.ltrim((string) $m->disk_path, '/'));
+                if (is_file($absPath)) {
+                    $info = @getimagesize($absPath);
+                    if (is_array($info)) {
+                        $updates['width'] = $info[0] ?? null;
+                        $updates['height'] = $info[1] ?? null;
+                    }
+                }
+            }
+            if (! empty($updates)) {
+                $m->update($updates);
+            }
+        }
+
+        $mainFolders = [
+            ['name' => 'Identidad de marca', 'slug' => 'identidad-de-marca', 'sort_order' => 1],
+            ['name' => 'Sitio web', 'slug' => 'sitio-web', 'sort_order' => 2],
+            ['name' => 'Eladora Print', 'slug' => 'eladora-print', 'sort_order' => 3],
+            ['name' => 'Eladora Moments', 'slug' => 'eladora-moments', 'sort_order' => 4],
+            ['name' => 'Eladora Studio', 'slug' => 'eladora-studio', 'sort_order' => 5],
+            ['name' => 'Productos', 'slug' => 'productos', 'sort_order' => 6],
+            ['name' => 'Portafolio', 'slug' => 'portafolio', 'sort_order' => 7],
+            ['name' => 'Campañas y promociones', 'slug' => 'campanas-y-promociones', 'sort_order' => 8],
+            ['name' => 'Documentos y catálogos', 'slug' => 'documentos-y-catalogos', 'sort_order' => 9],
+            ['name' => 'Recursos generales', 'slug' => 'recursos-generales', 'sort_order' => 10],
+        ];
+
+        foreach ($mainFolders as $mf) {
+            CmsMediaFolder::firstOrCreate(
+                ['slug' => $mf['slug'], 'parent_id' => null],
+                [
+                    'name' => $mf['name'],
+                    'sort_order' => $mf['sort_order'],
+                    'is_system' => true,
+                ]
+            );
         }
     }
 

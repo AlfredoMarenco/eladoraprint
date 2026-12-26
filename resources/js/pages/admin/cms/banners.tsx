@@ -53,7 +53,7 @@ export default function CmsBanners({ banners }: { banners: any[] }) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (form.id) {
-            router.put(`/admin/cms/banners/${form.id}`, form, {
+            router.post(`/admin/cms/banners/${form.id}`, { ...form, _method: 'PUT' }, {
                 onSuccess: () => {
                     toast.success('Banner actualizado.');
                     resetForm();
@@ -214,7 +214,7 @@ export default function CmsBanners({ banners }: { banners: any[] }) {
                                                 className="text-destructive"
                                                 onClick={() => {
                                                     if (confirm('¿Eliminar este banner?')) {
-                                                        router.delete(`/admin/cms/banners/${b.id}`);
+                                                        router.post(`/admin/cms/banners/${b.id}`, { _method: 'DELETE' });
                                                     }
                                                 }}
                                             >

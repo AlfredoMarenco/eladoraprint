@@ -174,9 +174,10 @@ export default function Edit({ page, divisions, projects, products, testimonials
 
     const handleSave = (publishNow: boolean) => {
         setSaving(true);
-        router.put(
+        router.post(
             `/admin/pages/${page.id}`,
             {
+                _method: 'PUT',
                 title,
                 slug,
                 seo_title: seoTitle,

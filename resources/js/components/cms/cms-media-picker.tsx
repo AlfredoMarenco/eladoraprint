@@ -37,18 +37,18 @@ export function CmsMediaPicker({
     title = 'Seleccionar de la Biblioteca Multimedia',
 }: CmsMediaPickerProps) {
     const [items, setItems] = useState<CmsMediaItem[]>([]);
-    const [folders, setFolders] = useState<string[]>([]);
+    const [folders, setFolders] = useState<Array<{ id: number; name: string; parent_id: number | null }>>([]);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [search, setSearch] = useState('');
-    const [folder, setFolder] = useState('all');
+    const [folderId, setFolderId] = useState<string>('all');
 
     const loadMedia = async () => {
         setLoading(true);
         try {
             const params = new URLSearchParams({ json: '1' });
             if (acceptType !== 'all') params.set('type', acceptType);
-            if (folder !== 'all') params.set('folder', folder);
+            if (folderId !== 'all') params.set('folder_id', folderId);
             if (search.trim()) params.set('search', search.trim());
 
             const res = await fetch(`/admin/cms/media?${params.toString()}`, {
@@ -70,7 +70,7 @@ export function CmsMediaPicker({
         if (open) {
             void loadMedia();
         }
-    }, [open, folder, acceptType]);
+    }, [open, folderId, acceptType]);
 
     const handleDirectUpload = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
@@ -78,7 +78,9 @@ export function CmsMediaPicker({
         try {
             const formData = new FormData();
             Array.from(files).forEach((f) => formData.append('files[]', f));
-            formData.append('folder', folder === 'all' ? 'general' : folder);
+            if (folderId !== 'all') {
+                formData.append('folder_id', folderId);
+            }
 
             const csrf =
                 document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ||
@@ -132,14 +134,14 @@ export function CmsMediaPicker({
                         />
                     </div>
                     <select
-                        value={folder}
-                        onChange={(e) => setFolder(e.target.value)}
+                        value={folderId}
+                        onChange={(e) => setFolderId(e.target.value)}
                         className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                     >
                         <option value="all">Todas las carpetas</option>
                         {folders.map((f) => (
-                            <option key={f} value={f}>
-                                {f}
+                            <option key={f.id} value={String(f.id)}>
+                                {f.parent_id ? `↳ ${f.name}` : f.name}
                             </option>
                         ))}
                     </select>
