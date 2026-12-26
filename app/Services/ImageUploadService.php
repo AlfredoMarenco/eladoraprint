@@ -93,7 +93,7 @@ class ImageUploadService
     {
         $folder = trim($folder, '/');
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: '');
-        $preserveExts = ['png', 'svg', 'ico', 'pdf', 'mp4', 'webm', 'mov', 'gif'];
+        $preserveExts = ['png', 'svg', 'ico', 'pdf', 'mp4', 'webm', 'mov', 'gif', 'woff2', 'woff', 'ttf', 'otf'];
 
         if ($preserveOriginalFormat || in_array($ext, $preserveExts, true)) {
             return (string) Storage::disk('public')->putFile($folder, $file);

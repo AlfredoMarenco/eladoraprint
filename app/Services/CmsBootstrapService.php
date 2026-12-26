@@ -158,6 +158,43 @@ class CmsBootstrapService
 
         // 6. Seed Media Folders and backfill existing media folder_id without moving files
         self::ensureMediaFoldersInitialized();
+
+        // 7. Seed 'about' page if missing so /about is 100% CMS-managed
+        if (! Page::where('slug', 'about')->exists()) {
+            $aboutBlocks = [
+                [
+                    'id' => 'blk-about-founder',
+                    'type' => 'founder',
+                    'hidden' => false,
+                    'data' => [
+                        'eyebrow' => 'SOBRE ELADORA',
+                        'name_italic' => 'Daniela',
+                        'name_bold' => 'Eloísa',
+                        'role' => 'Diseñadora gráfica y mente creativa',
+                        'paragraph_1' => 'Soy la creadora y fundadora del universo Eladora, una apasionada por el diseño gráfico, la textura del papel y la creación de experiencias tangibles que conectan de forma genuina.',
+                        'paragraph_2' => 'Mi enfoque es artesanal y detallista. Cada proyecto que pasa por mis manos es tratado como una obra única: desde papelería fina y empaques hasta barras creativas para eventos y diseño digital estratégico.',
+                        'image' => '/images/daniela_eloisa_portrait.jpg',
+                        'layout_style' => 'right',
+                        'show_watermark' => true,
+                        'button_label' => 'Trabajemos Juntos',
+                        'button_href' => 'whatsapp',
+                    ],
+                    'style' => ['bgColor' => '#FFFBF4', 'paddingY' => 'lg'],
+                ],
+            ];
+            Page::create([
+                'title' => 'Sobre Mí',
+                'slug' => 'about',
+                'seo_title' => 'Sobre Mí — Eladora',
+                'seo_description' => 'Conoce a Daniela Eloísa, diseñadora gráfica y fundadora de Eladora.',
+                'content' => [],
+                'draft_blocks' => $aboutBlocks,
+                'published_blocks' => $aboutBlocks,
+                'is_published' => true,
+                'has_unpublished_changes' => false,
+                'published_at' => now(),
+            ]);
+        }
     }
 
     public static function ensureMediaFoldersInitialized(): void

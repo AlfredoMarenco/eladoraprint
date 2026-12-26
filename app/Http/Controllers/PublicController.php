@@ -95,9 +95,26 @@ class PublicController extends Controller
         ]);
     }
 
-    public function about()
+    public function about(Request $request)
     {
-        return Inertia::render('public/about');
+        CmsBootstrapService::ensureInitialized();
+        $isPreview = $request->boolean('preview') && QaFeedbackBotController::resolveReviewerFromRequest($request) !== null;
+        $page = Page::where('slug', 'about')->first();
+
+        if (! $page) {
+            return Inertia::render('public/about');
+        }
+
+        $blocks = $isPreview
+            ? ($page->draft_blocks ?: $page->published_blocks ?: [])
+            : ($page->published_blocks ?: $page->draft_blocks ?: []);
+
+        return Inertia::render('public/page', [
+            'page' => $page,
+            'blocks' => $blocks,
+            'isPreview' => $isPreview,
+            ...$this->sharedCatalogProps(),
+        ]);
     }
 
     public function page(Request $request, string $slug)

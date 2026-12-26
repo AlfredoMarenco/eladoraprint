@@ -143,3 +143,23 @@
         @apply bg-background text-foreground;
     }
 }
+
+.eladora-public-scope {
+    font-family: var(--eladora-font-body, 'Google Sans', ui-sans-serif, system-ui, sans-serif);
+    color: var(--eladora-text-color, #1F1B16);
+}
+
+.eladora-public-scope .font-serif,
+.eladora-public-scope h1,
+.eladora-public-scope h2,
+.eladora-public-scope h3 {
+    font-family: var(--eladora-font-heading, 'Playfair Display', ui-serif, Georgia, serif);
+}
+
+.eladora-public-scope .eladora-nav-font {
+    font-family: var(--eladora-font-nav, var(--eladora-font-body, 'Google Sans', sans-serif));
+}
+
+.eladora-public-scope .eladora-btn-font {
+    font-family: var(--eladora-font-button, var(--eladora-font-body, 'Google Sans', sans-serif));
+}

@@ -139,6 +139,7 @@ Route::prefix('cms')->name('cms.')->group(function () {
 
     Route::get('/appearance', [CmsController::class, 'appearance'])->name('appearance');
     Route::post('/appearance/save', [CmsController::class, 'saveAppearance'])->name('appearance.save');
+    Route::post('/appearance/upload-font', [CmsController::class, 'uploadFont'])->name('appearance.upload-font');
 
     Route::get('/navigation', [CmsController::class, 'navigation'])->name('navigation');
     Route::post('/navigation/save', [CmsController::class, 'saveNavigation'])->name('navigation.save');

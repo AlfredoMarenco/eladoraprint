@@ -178,8 +178,13 @@ export function CmsBlocksRenderer({
 }: BlocksRendererProps) {
     const shared = usePage<{
         crm_settings?: { company_phone?: string; company_email?: string };
-        public_cms?: { web_settings?: { whatsapp_number?: string; company_email?: string } };
+        public_cms?: {
+            appearance?: Record<string, any>;
+            web_settings?: { whatsapp_number?: string; company_email?: string };
+        };
     }>();
+
+    const appearance = shared.props.public_cms?.appearance || {};
 
     const phone =
         shared.props.public_cms?.web_settings?.whatsapp_number ||
@@ -238,26 +243,75 @@ export function CmsBlocksRenderer({
 
                 switch (block.type) {
                     case 'hero': {
+                        const heroLogoUrl = d.logo_url || appearance.hero_logo_url;
+                        const heroLogoHeight = Number(d.logo_height || appearance.hero_logo_height || 96);
+                        const hasBgMedia = Boolean(d.bg_image || d.mobile_bg_image || d.bg_video);
+                        const overlayOpacity = Number(d.overlay_opacity ?? 35) / 100;
+
                         inner = (
                             <section
                                 id={d.anchor || undefined}
                                 style={{
-                                    backgroundImage:
-                                        s.bgGradient ||
-                                        'linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 45%, #FFE8B6 100%)',
+                                    backgroundImage: !hasBgMedia
+                                        ? s.bgGradient || 'linear-gradient(135deg, #FFFFFF 0%, #FFFDF6 45%, #FFE8B6 100%)'
+                                        : undefined,
                                     ...wrapperStyle,
                                 }}
                                 className={`relative overflow-hidden px-6 ${padClass} text-center`}
                             >
-                                <div className="mx-auto max-w-4xl">
-                                    {d.show_crown !== false && (
+                                {d.bg_video ? (
+                                    <video
+                                        src={d.bg_video}
+                                        autoPlay
+                                        muted
+                                        loop
+                                        playsInline
+                                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    <>
+                                        {d.bg_image && (
+                                            <img
+                                                src={d.bg_image}
+                                                alt=""
+                                                className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${d.mobile_bg_image ? 'hidden md:block' : ''}`}
+                                            />
+                                        )}
+                                        {d.mobile_bg_image && (
+                                            <img
+                                                src={d.mobile_bg_image}
+                                                alt=""
+                                                className="pointer-events-none absolute inset-0 h-full w-full object-cover md:hidden"
+                                            />
+                                        )}
+                                    </>
+                                )}
+                                {hasBgMedia && (
+                                    <div
+                                        className="pointer-events-none absolute inset-0"
+                                        style={{ backgroundColor: `rgba(255, 251, 244, ${overlayOpacity})` }}
+                                    />
+                                )}
+                                <div className="relative z-10 mx-auto max-w-4xl">
+                                    {heroLogoUrl ? (
                                         <div className="mb-8 flex justify-center">
-                                            <EladoraWordmark
-                                                stacked
-                                                crownClassName="h-20 w-24 md:h-24 md:w-28"
-                                                textClassName="text-3xl md:text-4xl"
+                                            <img
+                                                src={heroLogoUrl}
+                                                alt="Eladora"
+                                                style={{ height: `${heroLogoHeight}px` }}
+                                                className="w-auto object-contain"
                                             />
                                         </div>
+                                    ) : (
+                                        d.show_crown !== false && (
+                                            <div className="mb-8 flex justify-center">
+                                                <EladoraWordmark
+                                                    stacked
+                                                    crownClassName="h-20 w-24 md:h-24 md:w-28"
+                                                    textClassName="text-3xl md:text-4xl"
+                                                />
+                                            </div>
+                                        )
                                     )}
                                     <h1 className="mx-auto max-w-3xl font-serif text-3xl sm:text-5xl lg:text-[3.35rem] leading-[1.2] text-[#C99D44] mb-6">
                                         {d.title_prefix || 'Imprimimos'}{' '}
@@ -368,11 +422,26 @@ export function CmsBlocksRenderer({
                     }
 
                     case 'founder': {
+                        const layoutStyle = d.layout_style || 'left';
+                        const isCentered = layoutStyle === 'center';
+                        const isRight = layoutStyle === 'right';
                         inner = (
                             <section id={d.anchor || 'nosotros'} style={wrapperStyle} className={`bg-[#FFFBF4] px-6 ${padClass}`}>
-                                <div className="mx-auto max-w-5xl grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-                                    <div className="md:col-span-5 relative flex justify-center">
-                                        <EladoraCrownMark className="pointer-events-none absolute -right-4 top-6 h-52 w-56 text-[#EBD095]/35" />
+                                <div
+                                    className={`mx-auto max-w-5xl ${
+                                        isCentered
+                                            ? 'flex flex-col items-center text-center gap-8 max-w-3xl'
+                                            : 'grid grid-cols-1 md:grid-cols-12 gap-12 items-center'
+                                    }`}
+                                >
+                                    <div
+                                        className={`${
+                                            isCentered ? '' : isRight ? 'md:col-span-5 md:order-2' : 'md:col-span-5'
+                                        } relative flex justify-center`}
+                                    >
+                                        {d.show_watermark !== false && (
+                                            <EladoraCrownMark className="pointer-events-none absolute -right-4 top-6 h-52 w-56 text-[#EBD095]/35" />
+                                        )}
                                         <div className="relative z-10 w-full max-w-[320px] overflow-hidden rounded-3xl border border-[#F3E2BA] bg-white shadow-[0_20px_50px_-15px_rgba(201,157,68,0.28)]">
                                             <img
                                                 src={d.image || '/images/daniela_eloisa_portrait.jpg'}
@@ -381,7 +450,16 @@ export function CmsBlocksRenderer({
                                             />
                                         </div>
                                     </div>
-                                    <div className="md:col-span-7 text-center md:text-left">
+                                    <div
+                                        className={`${
+                                            isCentered ? '' : isRight ? 'md:col-span-7 md:order-1' : 'md:col-span-7'
+                                        } text-center ${isCentered ? '' : 'md:text-left'}`}
+                                    >
+                                        {d.eyebrow && (
+                                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C99D44] mb-2">
+                                                {d.eyebrow}
+                                            </p>
+                                        )}
                                         <h2 className="font-serif text-4xl sm:text-5xl mb-2">
                                             <span className="italic text-[#D4AD5F]">{d.name_italic || 'Daniela'}</span>{' '}
                                             <span className="font-semibold text-[#1F1B16]">{d.name_bold || 'Eloísa'}</span>
@@ -393,6 +471,18 @@ export function CmsBlocksRenderer({
                                             {d.paragraph_1 && <p>{d.paragraph_1}</p>}
                                             {d.paragraph_2 && <p>{d.paragraph_2}</p>}
                                         </div>
+                                        {d.button_label && (
+                                            <div className="mt-8">
+                                                <a
+                                                    href={resolveHref(d.button_href)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="eladora-btn-font inline-flex items-center justify-center rounded-full bg-[#E5C37C] hover:bg-[#D4AD5F] px-8 py-3 text-sm font-medium text-white shadow-xs transition-colors"
+                                                >
+                                                    {d.button_label}
+                                                </a>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </section>
@@ -425,9 +515,17 @@ export function CmsBlocksRenderer({
                                                     className="flex flex-col rounded-[28px] border border-[#F3E2BA] bg-gradient-to-b from-white via-[#FFFDF6] to-[#FFEDC6] p-8 sm:p-9 shadow-[0_18px_45px_-12px_rgba(201,157,68,0.22)]"
                                                 >
                                                     <div className="flex flex-col items-center text-center mb-6">
-                                                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#EFE3C8] bg-white text-[#C99D44] shadow-xs">
-                                                            <Icon className="h-6 w-6 stroke-[1.6]" />
-                                                        </div>
+                                                        {div.logo_url ? (
+                                                            <img
+                                                                src={div.logo_url}
+                                                                alt={div.name}
+                                                                className="mb-4 h-12 w-auto object-contain"
+                                                            />
+                                                        ) : (
+                                                            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#EFE3C8] bg-white text-[#C99D44] shadow-xs">
+                                                                <Icon className="h-6 w-6 stroke-[1.6]" />
+                                                            </div>
+                                                        )}
                                                         <h3 translate="no" className="font-serif text-2xl font-semibold text-[#1F1B16]">
                                                             {div.name}
                                                         </h3>

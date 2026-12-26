@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { Layers, Plus, Save, Eye, EyeOff, Image as ImageIcon } from 'lucide-react';
+import { Layers, Plus, Save, Eye, EyeOff } from 'lucide-react';
 import { CmsPageHeader } from '@/components/cms/cms-page-header';
-import { CmsMediaPicker } from '@/components/cms/cms-media-picker';
+import { CmsMediaField } from '@/components/cms/cms-media-field';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 
 export default function CmsDivisions({ divisions }: { divisions: any[] }) {
     const [items, setItems] = useState<any[]>(divisions);
-    const [pickerIdx, setPickerIdx] = useState<number | null>(null);
     const [newName, setNewName] = useState('');
 
     const updateItem = (idx: number, key: string, val: any) => {
@@ -96,15 +95,16 @@ export default function CmsDivisions({ divisions }: { divisions: any[] }) {
                                     <Label className="text-xs">Introducción</Label>
                                     <Textarea rows={2} value={div.intro_text || ''} onChange={(e) => updateItem(idx, 'intro_text', e.target.value)} />
                                 </div>
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Imagen de portada</Label>
-                                    <div className="flex gap-1.5">
-                                        <Input value={div.cover_image_url || ''} onChange={(e) => updateItem(idx, 'cover_image_url', e.target.value)} />
-                                        <Button variant="outline" size="icon" onClick={() => setPickerIdx(idx)}>
-                                            <ImageIcon className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </div>
+                                <CmsMediaField
+                                    label="Logotipo de la división (opcional)"
+                                    value={div.logo_url || ''}
+                                    onChange={(u) => updateItem(idx, 'logo_url', u)}
+                                />
+                                <CmsMediaField
+                                    label="Imagen de portada"
+                                    value={div.cover_image_url || ''}
+                                    onChange={(u) => updateItem(idx, 'cover_image_url', u)}
+                                />
                                 <div className="space-y-1">
                                     <Label className="text-xs">Lista de servicios (1 por línea)</Label>
                                     <Textarea
@@ -139,14 +139,6 @@ export default function CmsDivisions({ divisions }: { divisions: any[] }) {
                     ))}
                 </div>
             </div>
-
-            <CmsMediaPicker
-                open={pickerIdx !== null}
-                onOpenChange={(o) => !o && setPickerIdx(null)}
-                onSelect={(item) => {
-                    if (pickerIdx !== null) updateItem(pickerIdx, 'cover_image_url', item.url);
-                }}
-            />
         </>
     );
 }

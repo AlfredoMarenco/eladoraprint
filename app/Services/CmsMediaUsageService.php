@@ -80,7 +80,8 @@ class CmsMediaUsageService
     }
 
     /**
-     * Reemplaza referencias de URL cuando un archivo es reemplazado por otro con distinta ruta/extensión.
+     * Reemplaza referencias de URL cuando un archivo es reemplazado por otro con distinta ruta/extensión,
+     * incluyendo bloques JSON de páginas, configuraciones globales y divisiones.
      */
     public static function replaceUrlReferences(string $oldUrl, string $newUrl): void
     {
@@ -93,6 +94,44 @@ class CmsMediaUsageService
         CmsDivision::where('cover_image_url', $oldUrl)->update(['cover_image_url' => $newUrl]);
         CmsDivision::where('logo_url', $oldUrl)->update(['logo_url' => $newUrl]);
         Page::where('og_image_url', $oldUrl)->update(['og_image_url' => $newUrl]);
+
+        foreach (Page::all() as $page) {
+            $draft = self::replaceRecursive($page->draft_blocks, $oldUrl, $newUrl);
+            $pub = self::replaceRecursive($page->published_blocks, $oldUrl, $newUrl);
+            if ($draft !== $page->draft_blocks || $pub !== $page->published_blocks) {
+                $page->update(['draft_blocks' => $draft, 'published_blocks' => $pub]);
+            }
+        }
+
+        foreach (CmsConfig::all() as $cfg) {
+            $draft = self::replaceRecursive($cfg->draft_data, $oldUrl, $newUrl);
+            $pub = self::replaceRecursive($cfg->published_data, $oldUrl, $newUrl);
+            if ($draft !== $cfg->draft_data || $pub !== $cfg->published_data) {
+                $cfg->update(['draft_data' => $draft, 'published_data' => $pub]);
+            }
+        }
+
+        foreach (CmsDivision::all() as $div) {
+            $gal = self::replaceRecursive($div->gallery, $oldUrl, $newUrl);
+            $draft = self::replaceRecursive($div->draft_data, $oldUrl, $newUrl);
+            if ($gal !== $div->gallery || $draft !== $div->draft_data) {
+                $div->update(['gallery' => $gal, 'draft_data' => $draft]);
+            }
+        }
+    }
+
+    private static function replaceRecursive(mixed $value, string $oldUrl, string $newUrl): mixed
+    {
+        if (is_string($value)) {
+            return $value === $oldUrl ? $newUrl : str_replace($oldUrl, $newUrl, $value);
+        }
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $value[$k] = self::replaceRecursive($v, $oldUrl, $newUrl);
+            }
+        }
+
+        return $value;
     }
 
     private static function containsRef(string $haystack, string $url, string $diskPath): bool

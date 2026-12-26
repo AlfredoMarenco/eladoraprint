@@ -98,10 +98,23 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     const buttonColor = appearance.secondary_color || '#E5C37C';
     const surfaceColor = appearance.surface_color || '#FFFBF4';
 
+    const publicCssVars = {
+        backgroundColor: appearance.bg_color || '#FFFFFF',
+        '--eladora-font-heading': appearance.heading_font ? `'${appearance.heading_font}', serif` : "'Playfair Display', serif",
+        '--eladora-font-body': appearance.body_font ? `'${appearance.body_font}', sans-serif` : "'Google Sans', sans-serif",
+        '--eladora-font-nav': appearance.nav_font ? `'${appearance.nav_font}', sans-serif` : undefined,
+        '--eladora-font-button': appearance.button_font ? `'${appearance.button_font}', sans-serif` : undefined,
+        '--eladora-text-color': appearance.text_color || '#1F1B16',
+    } as React.CSSProperties;
+
+    const headerLogoHeight = Number(appearance.header_logo_height || 44);
+    const mobileLogoHeight = Number(appearance.mobile_logo_height || 36);
+    const footerLogoHeight = Number(appearance.footer_logo_height || 56);
+
     return (
         <div
-            className="min-h-screen flex flex-col bg-white text-[#1F1B16] selection:bg-[#E5C37C]/30"
-            style={{ backgroundColor: appearance.bg_color || '#FFFFFF' }}
+            className="eladora-public-scope min-h-screen flex flex-col bg-white text-[#1F1B16] selection:bg-[#E5C37C]/30"
+            style={publicCssVars}
         >
             {/* Top Promotional Bar */}
             {topBanner && (
@@ -137,7 +150,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             <img
                                 src={appearance.header_logo_url}
                                 alt={webSettings.company_name || 'Eladora'}
-                                className="h-11 w-auto object-contain"
+                                style={{ height: `${headerLogoHeight}px` }}
+                                className="w-auto object-contain"
                             />
                         ) : (
                             <EladoraWordmark />
@@ -145,7 +159,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     </Link>
 
                     <nav
-                        className="hidden md:flex items-center gap-7 text-sm font-medium"
+                        className="eladora-nav-font hidden md:flex items-center gap-7 text-sm font-medium"
                         style={{ color: primaryColor }}
                     >
                         {navLinks.map((item) =>
@@ -302,7 +316,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         <Link
                             href={navigation.header_cta_href || '/shop'}
                             style={{ backgroundColor: buttonColor }}
-                            className="hidden sm:inline-flex items-center justify-center rounded-full px-6 py-2 text-sm font-medium text-white shadow-xs transition-opacity hover:opacity-90"
+                            className="eladora-btn-font hidden sm:inline-flex items-center justify-center rounded-full px-6 py-2 text-sm font-medium text-white shadow-xs transition-opacity hover:opacity-90"
                         >
                             {navigation.header_cta_label || 'Tienda'}
                         </Link>
@@ -321,7 +335,16 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                             <SheetContent side="left" className="bg-[#FFFBF4] w-[300px] p-6 pt-12">
                                 <SheetHeader className="mb-6 p-0">
                                     <SheetTitle className="text-left">
-                                        <EladoraWordmark />
+                                        {appearance.mobile_logo_url || appearance.header_logo_url ? (
+                                            <img
+                                                src={appearance.mobile_logo_url || appearance.header_logo_url}
+                                                alt={webSettings.company_name || 'Eladora'}
+                                                style={{ height: `${mobileLogoHeight}px` }}
+                                                className="w-auto object-contain"
+                                            />
+                                        ) : (
+                                            <EladoraWordmark />
+                                        )}
                                     </SheetTitle>
                                 </SheetHeader>
                                 <nav className="flex flex-col">
@@ -366,7 +389,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                                 <img
                                     src={appearance.footer_logo_url}
                                     alt={webSettings.company_name || 'Eladora'}
-                                    className="h-14 w-auto object-contain"
+                                    style={{ height: `${footerLogoHeight}px` }}
+                                    className="w-auto object-contain"
                                 />
                             ) : (
                                 <EladoraWordmark stacked className="items-start" />

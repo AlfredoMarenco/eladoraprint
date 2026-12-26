@@ -27,8 +27,53 @@
             }
         </style>
 
-        <link rel="icon" href="/images/app-icon-192.png" type="image/png">
-        <link rel="apple-touch-icon" href="/images/app-icon-512.png">
+        @php
+            $publicAppearance = [];
+            try {
+                if (! request()->is('admin*')) {
+                    $publicAppearance = \App\Services\CmsBootstrapService::getPublicPayload()['appearance'] ?? [];
+                }
+            } catch (\Throwable) {
+                $publicAppearance = [];
+            }
+            $publicFavicon = $publicAppearance['favicon_url'] ?? '/images/app-icon-192.png';
+            $googleFontCatalog = [
+                'Playfair Display' => 'Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700',
+                'Cormorant Garamond' => 'Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600',
+                'Lora' => 'Lora:ital,wght@0,400;0,600;0,700;1,400',
+                'Libre Baskerville' => 'Libre+Baskerville:ital,wght@0,400;0,700;1,400',
+                'Cinzel' => 'Cinzel:wght@400;600;700',
+                'DM Serif Display' => 'DM+Serif+Display:ital@0;1',
+                'Merriweather' => 'Merriweather:ital,wght@0,400;0,700;1,400',
+                'Google Sans' => 'Google+Sans:wght@400;500;600;700',
+                'Plus Jakarta Sans' => 'Plus+Jakarta+Sans:wght@300;400;500;600;700',
+                'Montserrat' => 'Montserrat:wght@300;400;500;600;700',
+                'Poppins' => 'Poppins:wght@300;400;500;600;700',
+                'Inter' => 'Inter:wght@300;400;500;600;700',
+                'Raleway' => 'Raleway:wght@300;400;500;600;700',
+                'Lato' => 'Lato:wght@300;400;700',
+            ];
+            $selectedFamilies = array_unique(array_filter([
+                'Google Sans',
+                'Plus Jakarta Sans',
+                'Playfair Display',
+                $publicAppearance['heading_font'] ?? null,
+                $publicAppearance['body_font'] ?? null,
+                $publicAppearance['nav_font'] ?? null,
+                $publicAppearance['button_font'] ?? null,
+            ]));
+            $fontQueryParts = [];
+            foreach ($selectedFamilies as $fam) {
+                if (isset($googleFontCatalog[$fam])) {
+                    $fontQueryParts[] = 'family=' . $googleFontCatalog[$fam];
+                }
+            }
+            $googleFontsHref = 'https://fonts.googleapis.com/css2?' . implode('&', $fontQueryParts) . '&display=swap';
+            $customFonts = is_array($publicAppearance['custom_fonts'] ?? null) ? $publicAppearance['custom_fonts'] : [];
+        @endphp
+
+        <link rel="icon" href="{{ $publicFavicon }}">
+        <link rel="apple-touch-icon" href="{{ $publicFavicon }}">
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="theme-color" content="#1C1917">
         <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,7 +96,22 @@
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
+        <link href="{{ $googleFontsHref }}" rel="stylesheet">
+        @if (count($customFonts) > 0)
+            <style id="eladora-custom-fonts">
+                @foreach ($customFonts as $cf)
+                    @if (!empty($cf['family']) && !empty($cf['url']))
+                        @font-face {
+                            font-family: '{{ addslashes($cf['family']) }}';
+                            src: url('{{ $cf['url'] }}') format('{{ $cf['format'] ?? 'woff2' }}');
+                            font-weight: {{ $cf['weight'] ?? '400' }};
+                            font-style: {{ $cf['style'] ?? 'normal' }};
+                            font-display: swap;
+                        }
+                    @endif
+                @endforeach
+            </style>
+        @endif
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

@@ -122,6 +122,57 @@ class CmsController extends Controller
         ]);
     }
 
+    public function uploadFont(Request $request, ImageUploadService $imageService): JsonResponse
+    {
+        CmsBootstrapService::ensureMediaFoldersInitialized();
+
+        $request->validate([
+            'file' => 'required|file|max:10240',
+            'family' => 'required|string|max:120',
+            'weight' => 'nullable|string|max:10',
+            'style' => 'nullable|in:normal,italic',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: '');
+        if (! in_array($ext, ['woff2', 'woff', 'ttf', 'otf'], true)) {
+            return response()->json(['message' => 'Formato no válido. Usa WOFF2, WOFF, TTF u OTF.'], 422);
+        }
+
+        $diskPath = $imageService->handleUpload($file, 'cms/fonts', true);
+        $url = '/storage/'.ltrim($diskPath, '/');
+        $folder = CmsMediaFolder::where('slug', 'identidad-de-marca')->first();
+
+        CmsMedia::create([
+            'folder_id' => $folder?->id,
+            'folder' => $folder?->slug ?? 'identidad-de-marca',
+            'name' => trim($request->input('family'))." ({$ext})",
+            'original_name' => $file->getClientOriginalName(),
+            'filename' => basename($diskPath),
+            'disk_path' => $diskPath,
+            'url' => $url,
+            'mime_type' => $file->getMimeType(),
+            'extension' => $ext,
+            'file_type' => 'font',
+            'size_bytes' => $file->getSize() ?: 0,
+            'alt_text' => trim($request->input('family')),
+        ]);
+
+        $format = match ($ext) {
+            'ttf' => 'truetype',
+            'otf' => 'opentype',
+            default => $ext,
+        };
+
+        return response()->json([
+            'family' => trim($request->input('family')),
+            'url' => $url,
+            'format' => $format,
+            'weight' => $request->input('weight') ?: '400',
+            'style' => $request->input('style') ?: 'normal',
+        ], 201);
+    }
+
     public function saveAppearance(Request $request): RedirectResponse
     {
         CmsBootstrapService::ensureInitialized();
@@ -254,7 +305,7 @@ class CmsController extends Controller
 
         $request->validate([
             'files' => 'required|array|min:1',
-            'files.*' => 'required|file|mimes:jpg,jpeg,png,webp,gif,svg,ico,pdf,mp4,webm,mov|max:20480',
+            'files.*' => 'required|file|max:20480',
             'folder_id' => 'nullable|integer|exists:cms_media_folders,id',
             'folder' => 'nullable|string|max:80',
             'custom_name' => 'nullable|string|max:255',
@@ -288,6 +339,7 @@ class CmsController extends Controller
             $fileType = match (true) {
                 str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov'], true) => 'video',
                 $mime === 'application/pdf' || $ext === 'pdf' => 'pdf',
+                in_array($ext, ['woff2', 'woff', 'ttf', 'otf'], true) => 'font',
                 $ext === 'svg' => 'graphic',
                 default => 'image',
             };

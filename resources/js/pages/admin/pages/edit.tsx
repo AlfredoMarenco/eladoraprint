@@ -81,6 +81,7 @@ export default function Edit({ page, divisions, projects, products, testimonials
     const [saving, setSaving] = useState(false);
     const [mediaOpen, setMediaOpen] = useState(false);
     const [mediaTargetField, setMediaTargetField] = useState<string>('url');
+    const [mobileTab, setMobileTab] = useState<'layers' | 'canvas' | 'props'>('canvas');
     const [dragIdx, setDragIdx] = useState<number | null>(null);
 
     const pushBlocks = (next: CmsBlock[]) => {
@@ -200,7 +201,7 @@ export default function Edit({ page, divisions, projects, products, testimonials
     return (
         <>
             <Head title={`Constructor: ${title} - Sitio Web CMS`} />
-            <div className="flex flex-col h-[calc(100vh-4rem)] bg-muted/20">
+            <div className="flex flex-col min-h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] bg-muted/20">
                 {/* Top Builder Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-2.5">
                     <div className="flex items-center gap-3">
@@ -254,10 +255,35 @@ export default function Edit({ page, divisions, projects, products, testimonials
                     </div>
                 </div>
 
+                {/* Mobile Tab Switcher (< lg) */}
+                <div className="lg:hidden grid grid-cols-3 border-b bg-card text-xs font-medium">
+                    <button
+                        type="button"
+                        onClick={() => setMobileTab('layers')}
+                        className={`py-2.5 border-b-2 ${mobileTab === 'layers' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                    >
+                        1. Bloques ({blocks.length})
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setMobileTab('canvas')}
+                        className={`py-2.5 border-b-2 ${mobileTab === 'canvas' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                    >
+                        2. Lienzo
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setMobileTab('props')}
+                        className={`py-2.5 border-b-2 ${mobileTab === 'props' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                    >
+                        3. Editar
+                    </button>
+                </div>
+
                 {/* 3-Column Builder Workspace */}
-                <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+                <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
                     {/* Left: Elements Library & Layers */}
-                    <div className="lg:col-span-3 border-r bg-card overflow-y-auto p-4 space-y-6">
+                    <div className={`${mobileTab === 'layers' ? 'block' : 'hidden'} lg:block lg:col-span-3 border-r bg-card overflow-y-auto p-4 space-y-6`}>
                         <div>
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                                 Agregar bloque
@@ -296,7 +322,10 @@ export default function Edit({ page, divisions, projects, products, testimonials
                                             pushBlocks(copy);
                                             setDragIdx(null);
                                         }}
-                                        onClick={() => setSelectedId(b.id)}
+                                        onClick={() => {
+                                            setSelectedId(b.id);
+                                            setMobileTab('props');
+                                        }}
                                         className={`flex items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-xs cursor-pointer ${
                                             selectedId === b.id ? 'border-primary bg-primary/10 font-semibold' : 'bg-background'
                                         }`}
@@ -328,7 +357,7 @@ export default function Edit({ page, divisions, projects, products, testimonials
                     </div>
 
                     {/* Center: Visual Canvas */}
-                    <div className="lg:col-span-6 overflow-y-auto p-4 sm:p-6 bg-muted/40 flex justify-center">
+                    <div className={`${mobileTab === 'canvas' ? 'flex' : 'hidden'} lg:flex lg:col-span-6 overflow-y-auto p-4 sm:p-6 bg-muted/40 justify-center`}>
                         <div className={`${canvasWidth} bg-white shadow-xl rounded-xl overflow-hidden border min-h-full transition-all`}>
                             <CmsBlocksRenderer
                                 blocks={blocks}
@@ -339,18 +368,103 @@ export default function Edit({ page, divisions, projects, products, testimonials
                                 forms={forms}
                                 isEditor
                                 selectedBlockId={selectedId}
-                                onSelectBlock={setSelectedId}
+                                onSelectBlock={(id) => {
+                                    setSelectedId(id);
+                                    setMobileTab('props');
+                                }}
                             />
                         </div>
                     </div>
 
                     {/* Right: Properties & Page Settings */}
-                    <div className="lg:col-span-3 border-l bg-card overflow-y-auto p-4 space-y-6">
+                    <div className={`${mobileTab === 'props' ? 'block' : 'hidden'} lg:block lg:col-span-3 border-l bg-card overflow-y-auto p-4 space-y-6`}>
                         {selectedBlock ? (
                             <div className="space-y-4">
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                     Propiedades: {selectedBlock.type}
                                 </h2>
+
+                                {selectedBlock.type === 'founder' && (
+                                    <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Distribución</Label>
+                                            <select
+                                                value={selectedBlock.data?.layout_style || 'left'}
+                                                onChange={(e) => updateSelectedData('layout_style', e.target.value)}
+                                                className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                                            >
+                                                <option value="left">Imagen a la izquierda</option>
+                                                <option value="right">Imagen a la derecha</option>
+                                                <option value="center">Diseño centrado</option>
+                                            </select>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Texto botón CTA (opcional)</Label>
+                                            <Input
+                                                value={selectedBlock.data?.button_label || ''}
+                                                onChange={(e) => updateSelectedData('button_label', e.target.value)}
+                                                placeholder="Ej. Trabajemos Juntos"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+
+                                {selectedBlock.type === 'hero' && (
+                                    <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Imagen de fondo (Escritorio)</Label>
+                                            <div className="flex gap-1.5">
+                                                <Input
+                                                    value={selectedBlock.data?.bg_image || ''}
+                                                    onChange={(e) => updateSelectedData('bg_image', e.target.value)}
+                                                    placeholder="Opcional"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    onClick={() => {
+                                                        setMediaTargetField('bg_image');
+                                                        setMediaOpen(true);
+                                                    }}
+                                                >
+                                                    <ImageIcon className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Imagen de fondo (Móvil)</Label>
+                                            <div className="flex gap-1.5">
+                                                <Input
+                                                    value={selectedBlock.data?.mobile_bg_image || ''}
+                                                    onChange={(e) => updateSelectedData('mobile_bg_image', e.target.value)}
+                                                    placeholder="Opcional"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    onClick={() => {
+                                                        setMediaTargetField('mobile_bg_image');
+                                                        setMediaOpen(true);
+                                                    }}
+                                                >
+                                                    <ImageIcon className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Opacidad overlay ({selectedBlock.data?.overlay_opacity ?? 35}%)</Label>
+                                            <Input
+                                                type="range"
+                                                min={0}
+                                                max={90}
+                                                value={selectedBlock.data?.overlay_opacity ?? 35}
+                                                onChange={(e) => updateSelectedData('overlay_opacity', Number(e.target.value))}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
 
                                 {Object.entries(selectedBlock.data || {}).map(([key, val]) => {
                                     if (typeof val === 'string') {
