@@ -19,11 +19,16 @@ export default function ProductEdit({ product }: { product: any }) {
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         name: product.name || '',
+        slug: product.slug || '',
+        sku: product.sku || '',
+        category_id: product.category_id?.toString() || '',
         description: product.description || '',
         base_price: product.base_price || '',
+        promo_price: product.promo_price || '',
         type: product.type || 'physical',
         stock: product.stock === null ? '' : product.stock,
         is_active: product.is_active,
+        is_featured: Boolean(product.is_featured),
         images: [] as File[],
     });
 
@@ -45,6 +50,9 @@ export default function ProductEdit({ product }: { product: any }) {
                 <div className="flex items-center justify-between">
                     <h2 className="text-xl font-semibold">Editar Producto</h2>
                     <div className="flex gap-2">
+                        <Button variant="outline" onClick={() => router.post(`/admin/products/${product.id}/duplicate`)}>
+                            Duplicar
+                        </Button>
                         <Button variant="destructive" onClick={deleteProduct}>
                             Eliminar
                         </Button>
@@ -78,7 +86,7 @@ export default function ProductEdit({ product }: { product: any }) {
                             {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="base_price">Precio Base ($) *</Label>
                                 <Input
@@ -94,6 +102,18 @@ export default function ProductEdit({ product }: { product: any }) {
                             </div>
 
                             <div className="space-y-2">
+                                <Label htmlFor="promo_price">Precio Promoción ($)</Label>
+                                <Input
+                                    id="promo_price"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={data.promo_price}
+                                    onChange={(e) => setData('promo_price', e.target.value)}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
                                 <Label htmlFor="stock">Stock Inicial (Opcional)</Label>
                                 <Input
                                     id="stock"
@@ -103,6 +123,17 @@ export default function ProductEdit({ product }: { product: any }) {
                                     onChange={(e) => setData('stock', e.target.value)}
                                 />
                                 {errors.stock && <p className="text-sm text-destructive">{errors.stock}</p>}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="sku">SKU (Opcional)</Label>
+                                <Input id="sku" value={data.sku} onChange={(e) => setData('sku', e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="slug">Slug URL</Label>
+                                <Input id="slug" value={data.slug} onChange={(e) => setData('slug', e.target.value)} className="font-mono text-xs" />
                             </div>
                         </div>
 
@@ -158,6 +189,16 @@ export default function ProductEdit({ product }: { product: any }) {
                             />
                             <Label htmlFor="is_active" className="font-normal cursor-pointer">
                                 Producto activo (visible en la tienda)
+                            </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Checkbox
+                                id="is_featured"
+                                checked={data.is_featured}
+                                onCheckedChange={(checked) => setData('is_featured', checked === true)}
+                            />
+                            <Label htmlFor="is_featured" className="font-normal cursor-pointer">
+                                Producto destacado
                             </Label>
                         </div>
                         {errors.is_active && <p className="text-sm text-destructive">{errors.is_active}</p>}

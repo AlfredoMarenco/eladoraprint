@@ -1,241 +1,491 @@
-import { Head, useForm, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { index as adminPagesIndex, update as adminPagesUpdate } from '@/routes/admin/pages';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Save,
+    Globe,
+    Eye,
+    Undo2,
+    Redo2,
+    Monitor,
+    Tablet,
+    Smartphone,
+    Plus,
+    Trash2,
+    Copy,
+    EyeOff,
+    ArrowUp,
+    ArrowDown,
+    Image as ImageIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeft, Save, LayoutTemplate, Settings } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { CmsBlocksRenderer, type CmsBlock } from '@/components/cms/cms-blocks-renderer';
+import { CmsMediaPicker } from '@/components/cms/cms-media-picker';
+import { toast } from 'sonner';
 
-export default function Edit({ page }: { page: any }) {
-    const [activeTab, setActiveTab] = useState<'content' | 'settings'>('content');
+interface EditPageProps {
+    page: any;
+    divisions: any[];
+    projects: any[];
+    products: any[];
+    testimonials: any[];
+    forms: any[];
+}
 
-    const { data, setData, put, processing, errors } = useForm({
-        title: page.title,
-        slug: page.slug,
-        seo_description: page.seo_description || '',
-        is_published: page.is_published,
-        content: page.content || {},
-    });
+const BLOCK_LIBRARY: Array<{ type: string; label: string; defaultData: Record<string, any> }> = [
+    { type: 'heading', label: 'Título', defaultData: { text: 'Nuevo título', level: 'h2' } },
+    { type: 'richtext', label: 'Texto enriquecido', defaultData: { html: '<p>Escribe aquí tu contenido...</p>' } },
+    { type: 'image', label: 'Imagen', defaultData: { url: '/images/eladora_print.jpg', alt: '', caption: '' } },
+    { type: 'video', label: 'Video', defaultData: { url: '', title: 'Video' } },
+    { type: 'button', label: 'Botón', defaultData: { label: 'Contáctanos', href: 'whatsapp' } },
+    {
+        type: 'columns',
+        label: 'Columnas',
+        defaultData: {
+            items: [
+                { title: 'Columna 1', text: 'Descripción breve...' },
+                { title: 'Columna 2', text: 'Descripción breve...' },
+                { title: 'Columna 3', text: 'Descripción breve...' },
+            ],
+        },
+    },
+    { type: 'gallery', label: 'Galería', defaultData: { images: ['/images/eladora_print.jpg', '/images/eladora_moments.jpg', '/images/eladora_studio.jpg'] } },
+    { type: 'hero', label: 'Portada / Hero', defaultData: { title_prefix: 'Imprimimos', title_italic_1: 'tus ideas.', subtitle: 'Un universo creativo...', button_label: 'Ver más', button_href: '#universo', show_crown: true } },
+    { type: 'banner', label: 'Banner CTA', defaultData: { title_dark: '¿Tienes algo diferente', title_accent: 'en mente?', subtitle: 'Cuéntanos tu idea.', button_label: 'Escríbenos', button_href: 'whatsapp' } },
+    { type: 'divisions', label: 'Servicios / Divisiones', defaultData: { title: 'Servicios', subtitle: 'Tres universos. Una misma intención.' } },
+    { type: 'products', label: 'Productos tienda', defaultData: { title: 'Productos destacados' } },
+    { type: 'projects', label: 'Proyectos portafolio', defaultData: { title: 'Proyectos destacados' } },
+    { type: 'testimonials', label: 'Testimonios', defaultData: { title: 'Lo que dicen nuestros clientes' } },
+    { type: 'form', label: 'Formulario web', defaultData: { title: 'Solicita tu cotización', form_slug: 'contacto-web' } },
+    { type: 'divider', label: 'Separador', defaultData: {} },
+];
 
-    const handleSettingsSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        put(adminPagesUpdate({ page: page.id }));
+export default function Edit({ page, divisions, projects, products, testimonials, forms }: EditPageProps) {
+    const initialBlocks: CmsBlock[] =
+        (page.draft_blocks && page.draft_blocks.length > 0 ? page.draft_blocks : page.published_blocks) || [];
+
+    const [title, setTitle] = useState<string>(page.title || '');
+    const [slug, setSlug] = useState<string>(page.slug || '');
+    const [seoTitle, setSeoTitle] = useState<string>(page.seo_title || '');
+    const [seoDescription, setSeoDescription] = useState<string>(page.seo_description || '');
+
+    const [blocks, setBlocks] = useState<CmsBlock[]>(initialBlocks);
+    const [history, setHistory] = useState<CmsBlock[][]>([initialBlocks]);
+    const [historyIdx, setHistoryIdx] = useState(0);
+    const [selectedId, setSelectedId] = useState<string | null>(initialBlocks[0]?.id || null);
+    const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+    const [saving, setSaving] = useState(false);
+    const [mediaOpen, setMediaOpen] = useState(false);
+    const [mediaTargetField, setMediaTargetField] = useState<string>('url');
+    const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+    const pushBlocks = (next: CmsBlock[]) => {
+        const sliced = history.slice(0, historyIdx + 1);
+        setHistory([...sliced, next]);
+        setHistoryIdx(sliced.length);
+        setBlocks(next);
     };
 
-    const updateContent = (field: string, value: string) => {
-        setData('content', {
-            ...data.content,
-            [field]: value
-        });
+    const undo = () => {
+        if (historyIdx > 0) {
+            const idx = historyIdx - 1;
+            setHistoryIdx(idx);
+            setBlocks(history[idx]);
+        }
     };
+
+    const redo = () => {
+        if (historyIdx < history.length - 1) {
+            const idx = historyIdx + 1;
+            setHistoryIdx(idx);
+            setBlocks(history[idx]);
+        }
+    };
+
+    const addBlock = (type: string) => {
+        const tpl = BLOCK_LIBRARY.find((b) => b.type === type);
+        const newBlock: CmsBlock = {
+            id: `blk-${Math.random().toString(36).slice(2, 8)}`,
+            type,
+            hidden: false,
+            data: JSON.parse(JSON.stringify(tpl?.defaultData || {})),
+            style: { paddingY: 'md' },
+        };
+        pushBlocks([...blocks, newBlock]);
+        setSelectedId(newBlock.id);
+    };
+
+    const selectedBlock = blocks.find((b) => b.id === selectedId) || null;
+
+    const updateSelectedData = (key: string, value: any) => {
+        if (!selectedBlock) return;
+        pushBlocks(
+            blocks.map((b) =>
+                b.id === selectedBlock.id ? { ...b, data: { ...b.data, [key]: value } } : b,
+            ),
+        );
+    };
+
+    const updateSelectedStyle = (key: string, value: any) => {
+        if (!selectedBlock) return;
+        pushBlocks(
+            blocks.map((b) =>
+                b.id === selectedBlock.id ? { ...b, style: { ...(b.style || {}), [key]: value } } : b,
+            ),
+        );
+    };
+
+    const moveBlock = (index: number, dir: -1 | 1) => {
+        const target = index + dir;
+        if (target < 0 || target >= blocks.length) return;
+        const copy = [...blocks];
+        const [item] = copy.splice(index, 1);
+        copy.splice(target, 0, item);
+        pushBlocks(copy);
+    };
+
+    const duplicateBlock = (index: number) => {
+        const orig = blocks[index];
+        const copy: CmsBlock = {
+            ...JSON.parse(JSON.stringify(orig)),
+            id: `blk-${Math.random().toString(36).slice(2, 8)}`,
+        };
+        const next = [...blocks];
+        next.splice(index + 1, 0, copy);
+        pushBlocks(next);
+        setSelectedId(copy.id);
+    };
+
+    const toggleHidden = (index: number) => {
+        pushBlocks(blocks.map((b, i) => (i === index ? { ...b, hidden: !b.hidden } : b)));
+    };
+
+    const removeBlock = (index: number) => {
+        const next = blocks.filter((_, i) => i !== index);
+        pushBlocks(next);
+        if (selectedId === blocks[index]?.id) {
+            setSelectedId(next[0]?.id || null);
+        }
+    };
+
+    const handleSave = (publishNow: boolean) => {
+        setSaving(true);
+        router.put(
+            `/admin/pages/${page.id}`,
+            {
+                title,
+                slug,
+                seo_title: seoTitle,
+                seo_description: seoDescription,
+                draft_blocks: blocks as any,
+                publish_now: publishNow,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success(publishNow ? 'Página publicada en el sitio.' : 'Borrador guardado.'),
+                onError: () => toast.error('No se pudo guardar la página.'),
+                onFinish: () => setSaving(false),
+            },
+        );
+    };
+
+    const canvasWidth =
+        viewport === 'mobile' ? 'max-w-[390px]' : viewport === 'tablet' ? 'max-w-[768px]' : 'w-full';
 
     return (
         <>
-            <Head title={`Editar: ${page.title} - Admin`} />
-            
-            <div className="flex h-full flex-1 flex-col p-2 md:p-6 bg-muted/20">
-                <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-4">
+            <Head title={`Constructor: ${title} - Sitio Web CMS`} />
+            <div className="flex flex-col h-[calc(100vh-4rem)] bg-muted/20">
+                {/* Top Builder Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-2.5">
+                    <div className="flex items-center gap-3">
                         <Button variant="outline" size="icon" asChild>
-                            <Link href={adminPagesIndex()}><ArrowLeft className="h-4 w-4" /></Link>
+                            <Link href="/admin/pages">
+                                <ArrowLeft className="h-4 w-4" />
+                            </Link>
                         </Button>
-                        <h1 className="text-2xl font-bold tracking-tight text-primary truncate max-w-[200px] sm:max-w-md">
-                            {page.title}
-                        </h1>
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <h1 className="text-base font-bold">{title}</h1>
+                                <Badge variant={page.is_published ? 'default' : 'secondary'}>
+                                    {page.is_published ? 'Publicada' : 'Borrador'}
+                                </Badge>
+                            </div>
+                            <p className="text-xs font-mono text-muted-foreground">/{slug}</p>
+                        </div>
                     </div>
-                    
-                    <div className="flex bg-white rounded-lg border p-1">
-                        <button 
-                            onClick={() => setActiveTab('content')}
-                            className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'content' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}
-                        >
-                            <LayoutTemplate className="w-4 h-4 mr-2" />
-                            Contenido
-                        </button>
-                        <button 
-                            onClick={() => setActiveTab('settings')}
-                            className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'settings' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}
-                        >
-                            <Settings className="w-4 h-4 mr-2 hidden sm:block" />
-                            Ajustes
-                        </button>
+
+                    <div className="flex items-center gap-1.5">
+                        <Button variant="ghost" size="icon" onClick={undo} disabled={historyIdx <= 0} title="Deshacer">
+                            <Undo2 className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={redo} disabled={historyIdx >= history.length - 1} title="Rehacer">
+                            <Redo2 className="h-4 w-4" />
+                        </Button>
+                        <div className="mx-2 h-5 w-px bg-border" />
+                        <Button variant={viewport === 'desktop' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewport('desktop')} title="Escritorio">
+                            <Monitor className="h-4 w-4" />
+                        </Button>
+                        <Button variant={viewport === 'tablet' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewport('tablet')} title="Tablet">
+                            <Tablet className="h-4 w-4" />
+                        </Button>
+                        <Button variant={viewport === 'mobile' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewport('mobile')} title="Móvil">
+                            <Smartphone className="h-4 w-4" />
+                        </Button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={slug === 'home' ? '/?preview=1' : `/${slug}?preview=1`} target="_blank" rel="noopener noreferrer">
+                                <Eye className="mr-1.5 h-4 w-4" /> Vista previa
+                            </a>
+                        </Button>
+                        <Button variant="outline" size="sm" disabled={saving} onClick={() => handleSave(false)}>
+                            <Save className="mr-1.5 h-4 w-4" /> Guardar borrador
+                        </Button>
+                        <Button size="sm" disabled={saving} onClick={() => handleSave(true)}>
+                            <Globe className="mr-1.5 h-4 w-4" /> Publicar
+                        </Button>
                     </div>
                 </div>
 
-                <div className="w-full mt-6">
-                    {activeTab === 'settings' && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Ajustes de la Página</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <form onSubmit={handleSettingsSubmit} className="space-y-6">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="title">Título de la Página</Label>
-                                        <Input
-                                            id="title"
-                                            value={data.title}
-                                            onChange={(e) => setData('title', e.target.value)}
-                                            required
-                                        />
-                                        {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
-                                    </div>
+                {/* 3-Column Builder Workspace */}
+                <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+                    {/* Left: Elements Library & Layers */}
+                    <div className="lg:col-span-3 border-r bg-card overflow-y-auto p-4 space-y-6">
+                        <div>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                                Agregar bloque
+                            </h2>
+                            <div className="grid grid-cols-2 gap-1.5">
+                                {BLOCK_LIBRARY.map((item) => (
+                                    <button
+                                        key={item.type}
+                                        type="button"
+                                        onClick={() => addBlock(item.type)}
+                                        className="flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium hover:border-primary hover:bg-primary/5 text-left transition-colors"
+                                    >
+                                        <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
+                                        <span className="truncate">{item.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
 
-                                    <div className="space-y-2">
-                                        <Label htmlFor="slug">Slug (URL)</Label>
-                                        <Input
-                                            id="slug"
-                                            value={data.slug}
-                                            onChange={(e) => setData('slug', e.target.value)}
-                                        />
-                                        {errors.slug && <p className="text-sm text-destructive">{errors.slug}</p>}
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="seo_description">Descripción SEO</Label>
-                                        <Textarea
-                                            id="seo_description"
-                                            value={data.seo_description}
-                                            onChange={(e) => setData('seo_description', e.target.value)}
-                                        />
-                                        {errors.seo_description && <p className="text-sm text-destructive">{errors.seo_description}</p>}
-                                    </div>
-
-                                    <div className="flex items-center space-x-2">
-                                        <Checkbox
-                                            id="is_published"
-                                            checked={data.is_published}
-                                            onCheckedChange={(checked) => setData('is_published', checked as boolean)}
-                                        />
-                                        <Label htmlFor="is_published">Publicada</Label>
-                                    </div>
-                                    {errors.is_published && <p className="text-sm text-destructive">{errors.is_published}</p>}
-
-                                    <Button type="submit" disabled={processing} className="w-full sm:w-auto">
-                                        <Save className="w-4 h-4 mr-2" /> Guardar Ajustes
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {activeTab === 'content' && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Editar Contenido</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <form onSubmit={handleSettingsSubmit} className="space-y-8">
-                                    {data.slug === 'home' ? (
-                                        <>
-                                            {/* Sección Hero */}
-                                            <div className="space-y-4 border-b pb-6">
-                                                <h3 className="text-lg font-semibold text-primary">Sección Principal (Hero)</h3>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label>Línea 1 (Itálica Dorada)</Label>
-                                                        <Input value={data.content.hero_title_1 || ''} onChange={(e) => updateContent('hero_title_1', e.target.value)} placeholder="Imprimimos" />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Línea 2 (Negrita)</Label>
-                                                        <Input value={data.content.hero_title_2 || ''} onChange={(e) => updateContent('hero_title_2', e.target.value)} placeholder="tus ideas." />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Línea 3 (Negrita)</Label>
-                                                        <Input value={data.content.hero_title_3 || ''} onChange={(e) => updateContent('hero_title_3', e.target.value)} placeholder="Creamos experiencias." />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Línea 4 (Itálica Dorada)</Label>
-                                                        <Input value={data.content.hero_title_4 || ''} onChange={(e) => updateContent('hero_title_4', e.target.value)} placeholder="Diseñamos soluciones." />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2 mt-4">
-                                                    <Label>Subtítulo 1</Label>
-                                                    <Input value={data.content.hero_subtitle_1 || ''} onChange={(e) => updateContent('hero_subtitle_1', e.target.value)} />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label>Subtítulo 2</Label>
-                                                    <Textarea value={data.content.hero_subtitle_2 || ''} onChange={(e) => updateContent('hero_subtitle_2', e.target.value)} />
-                                                </div>
-                                            </div>
-
-                                            {/* Universo Eladora */}
-                                            <div className="space-y-4 border-b pb-6">
-                                                <h3 className="text-lg font-semibold text-primary">Sección: Universo Eladora</h3>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label>Título (Parte 1)</Label>
-                                                        <Input value={data.content.about_title_1 || ''} onChange={(e) => updateContent('about_title_1', e.target.value)} placeholder="Universo" />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Título (Parte 2)</Label>
-                                                        <Input value={data.content.about_title_2 || ''} onChange={(e) => updateContent('about_title_2', e.target.value)} placeholder="Eladora" />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2 mt-4">
-                                                    <Label>Texto descriptivo</Label>
-                                                    <Textarea value={data.content.about_text || ''} onChange={(e) => updateContent('about_text', e.target.value)} className="h-32" />
-                                                </div>
-                                            </div>
-
-                                            {/* Fundadora */}
-                                            <div className="space-y-4 pb-6">
-                                                <h3 className="text-lg font-semibold text-primary">Sección: Fundadora</h3>
-                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label>Nombre (Itálica)</Label>
-                                                        <Input value={data.content.founder_name_1 || ''} onChange={(e) => updateContent('founder_name_1', e.target.value)} placeholder="Daniela" />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Apellido (Negrita)</Label>
-                                                        <Input value={data.content.founder_name_2 || ''} onChange={(e) => updateContent('founder_name_2', e.target.value)} placeholder="Eloísa" />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label>Rol / Puesto</Label>
-                                                        <Input value={data.content.founder_role || ''} onChange={(e) => updateContent('founder_role', e.target.value)} />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2 mt-4">
-                                                    <Label>Mensaje (Párrafo 1)</Label>
-                                                    <Textarea value={data.content.founder_text_1 || ''} onChange={(e) => updateContent('founder_text_1', e.target.value)} className="h-24" />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label>Mensaje (Párrafo 2)</Label>
-                                                    <Textarea value={data.content.founder_text_2 || ''} onChange={(e) => updateContent('founder_text_2', e.target.value)} className="h-24" />
-                                                </div>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <div className="text-center py-8 text-muted-foreground">
-                                            <p>Actualmente solo la página "Inicio" tiene campos predefinidos editables aquí.</p>
+                        <div>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                                Capas ({blocks.length}) — Arrastra para ordenar
+                            </h2>
+                            <div className="space-y-1.5">
+                                {blocks.map((b, idx) => (
+                                    <div
+                                        key={b.id}
+                                        draggable
+                                        onDragStart={() => setDragIdx(idx)}
+                                        onDragOver={(e) => e.preventDefault()}
+                                        onDrop={() => {
+                                            if (dragIdx === null || dragIdx === idx) return;
+                                            const copy = [...blocks];
+                                            const [moved] = copy.splice(dragIdx, 1);
+                                            copy.splice(idx, 0, moved);
+                                            pushBlocks(copy);
+                                            setDragIdx(null);
+                                        }}
+                                        onClick={() => setSelectedId(b.id)}
+                                        className={`flex items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-xs cursor-pointer ${
+                                            selectedId === b.id ? 'border-primary bg-primary/10 font-semibold' : 'bg-background'
+                                        }`}
+                                    >
+                                        <span className="truncate capitalize">
+                                            {idx + 1}. {b.type}
+                                        </span>
+                                        <div className="flex items-center gap-0.5 shrink-0">
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); moveBlock(idx, -1); }} className="p-1 hover:text-primary" title="Subir">
+                                                <ArrowUp className="h-3 w-3" />
+                                            </button>
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); moveBlock(idx, 1); }} className="p-1 hover:text-primary" title="Bajar">
+                                                <ArrowDown className="h-3 w-3" />
+                                            </button>
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); duplicateBlock(idx); }} className="p-1 hover:text-primary" title="Duplicar">
+                                                <Copy className="h-3 w-3" />
+                                            </button>
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); toggleHidden(idx); }} className="p-1 hover:text-primary" title="Ocultar/Mostrar">
+                                                {b.hidden ? <EyeOff className="h-3 w-3 text-amber-600" /> : <Eye className="h-3 w-3" />}
+                                            </button>
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); removeBlock(idx); }} className="p-1 hover:text-destructive" title="Eliminar">
+                                                <Trash2 className="h-3 w-3" />
+                                            </button>
                                         </div>
-                                    )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
 
-                                    <Button type="submit" disabled={processing} className="w-full">
-                                        <Save className="w-4 h-4 mr-2" /> Guardar Contenido
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
-                    )}
+                    {/* Center: Visual Canvas */}
+                    <div className="lg:col-span-6 overflow-y-auto p-4 sm:p-6 bg-muted/40 flex justify-center">
+                        <div className={`${canvasWidth} bg-white shadow-xl rounded-xl overflow-hidden border min-h-full transition-all`}>
+                            <CmsBlocksRenderer
+                                blocks={blocks}
+                                divisions={divisions}
+                                featuredProjects={projects}
+                                featuredProducts={products}
+                                testimonials={testimonials}
+                                forms={forms}
+                                isEditor
+                                selectedBlockId={selectedId}
+                                onSelectBlock={setSelectedId}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Right: Properties & Page Settings */}
+                    <div className="lg:col-span-3 border-l bg-card overflow-y-auto p-4 space-y-6">
+                        {selectedBlock ? (
+                            <div className="space-y-4">
+                                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Propiedades: {selectedBlock.type}
+                                </h2>
+
+                                {Object.entries(selectedBlock.data || {}).map(([key, val]) => {
+                                    if (typeof val === 'string') {
+                                        const isImageField = key === 'url' || key === 'image';
+                                        return (
+                                            <div key={key} className="space-y-1.5">
+                                                <Label className="text-xs capitalize">{key.replace(/_/g, ' ')}</Label>
+                                                {val.length > 80 || key === 'html' ? (
+                                                    <Textarea
+                                                        rows={3}
+                                                        value={val}
+                                                        onChange={(e) => updateSelectedData(key, e.target.value)}
+                                                    />
+                                                ) : (
+                                                    <div className="flex gap-1.5">
+                                                        <Input
+                                                            value={val}
+                                                            onChange={(e) => updateSelectedData(key, e.target.value)}
+                                                        />
+                                                        {isImageField && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="icon"
+                                                                onClick={() => {
+                                                                    setMediaTargetField(key);
+                                                                    setMediaOpen(true);
+                                                                }}
+                                                            >
+                                                                <ImageIcon className="h-4 w-4" />
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    }
+                                    return null;
+                                })}
+
+                                <div className="border-t pt-4 space-y-3">
+                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Estilos del bloque
+                                    </h3>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Fondo HEX</Label>
+                                            <Input
+                                                type="color"
+                                                value={selectedBlock.style?.bgColor || '#FFFFFF'}
+                                                onChange={(e) => updateSelectedStyle('bgColor', e.target.value)}
+                                                className="h-9 p-1"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Texto HEX</Label>
+                                            <Input
+                                                type="color"
+                                                value={selectedBlock.style?.textColor || '#1F1B16'}
+                                                onChange={(e) => updateSelectedStyle('textColor', e.target.value)}
+                                                className="h-9 p-1"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Espaciado vertical</Label>
+                                        <select
+                                            value={selectedBlock.style?.paddingY || 'md'}
+                                            onChange={(e) => updateSelectedStyle('paddingY', e.target.value)}
+                                            className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                                        >
+                                            <option value="sm">Compacto</option>
+                                            <option value="md">Normal</option>
+                                            <option value="lg">Amplio</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Alineación</Label>
+                                        <select
+                                            value={selectedBlock.style?.textAlign || 'left'}
+                                            onChange={(e) => updateSelectedStyle('textAlign', e.target.value)}
+                                            className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+                                        >
+                                            <option value="left">Izquierda</option>
+                                            <option value="center">Centrado</option>
+                                            <option value="right">Derecha</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                Haz clic en cualquier bloque del lienzo para editar sus propiedades.
+                            </p>
+                        )}
+
+                        <div className="border-t pt-4 space-y-3">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                Ajustes y SEO de página
+                            </h3>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Título</Label>
+                                <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+                            </div>
+                            {page.slug !== 'home' && (
+                                <div className="space-y-1">
+                                    <Label className="text-xs">Slug URL</Label>
+                                    <Input value={slug} onChange={(e) => setSlug(e.target.value)} />
+                                </div>
+                            )}
+                            <div className="space-y-1">
+                                <Label className="text-xs">Título SEO</Label>
+                                <Input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Meta descripción</Label>
+                                <Textarea rows={2} value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} />
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            <CmsMediaPicker
+                open={mediaOpen}
+                onOpenChange={setMediaOpen}
+                onSelect={(item) => updateSelectedData(mediaTargetField, item.url)}
+            />
         </>
     );
 }
 
 Edit.layout = {
     breadcrumbs: [
-        {
-            title: 'Páginas',
-            href: '/admin/pages',
-        },
-        {
-            title: 'Editar',
-            href: '#',
-        },
+        { title: 'Sitio Web CMS', href: '/admin/cms' },
+        { title: 'Páginas y constructor', href: '/admin/pages' },
+        { title: 'Constructor Visual', href: '#' },
     ],
 };

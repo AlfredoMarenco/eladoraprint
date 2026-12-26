@@ -6,29 +6,31 @@ use Illuminate\Database\Eloquent\Model;
 
 class Page extends Model
 {
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'title',
         'slug',
+        'seo_title',
         'seo_description',
+        'og_image_url',
+        'noindex',
         'content',
+        'draft_blocks',
+        'published_blocks',
         'is_published',
+        'has_unpublished_changes',
+        'published_at',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'content' => 'array',
+            'draft_blocks' => 'array',
+            'published_blocks' => 'array',
             'is_published' => 'boolean',
+            'has_unpublished_changes' => 'boolean',
+            'noindex' => 'boolean',
+            'published_at' => 'datetime',
         ];
     }
 }

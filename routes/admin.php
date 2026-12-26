@@ -136,22 +136,62 @@ Route::post('crm-settings/company-info', [CrmSettingController::class, 'updateCo
 */
 Route::prefix('cms')->name('cms.')->group(function () {
     Route::get('/', [CmsController::class, 'overview'])->name('overview');
+
     Route::get('/appearance', [CmsController::class, 'appearance'])->name('appearance');
+    Route::post('/appearance/save', [CmsController::class, 'saveAppearance'])->name('appearance.save');
+
     Route::get('/navigation', [CmsController::class, 'navigation'])->name('navigation');
+    Route::post('/navigation/save', [CmsController::class, 'saveNavigation'])->name('navigation.save');
+
     Route::get('/media', [CmsController::class, 'media'])->name('media');
+    Route::post('/media', [CmsController::class, 'uploadMedia'])->name('media.store');
+    Route::put('/media/{cmsMedia}', [CmsController::class, 'updateMedia'])->name('media.update');
+    Route::post('/media/{cmsMedia}/replace', [CmsController::class, 'replaceMedia'])->name('media.replace');
+    Route::delete('/media/{cmsMedia}', [CmsController::class, 'destroyMedia'])->name('media.destroy');
+
     Route::get('/divisions', [CmsController::class, 'divisions'])->name('divisions');
+    Route::post('/divisions', [CmsController::class, 'storeDivision'])->name('divisions.store');
+    Route::put('/divisions/{cmsDivision}', [CmsController::class, 'updateDivision'])->name('divisions.update');
+    Route::post('/divisions/reorder', [CmsController::class, 'reorderDivisions'])->name('divisions.reorder');
+
     Route::get('/banners', [CmsController::class, 'banners'])->name('banners');
+    Route::post('/banners', [CmsController::class, 'storeBanner'])->name('banners.store');
+    Route::put('/banners/{cmsBanner}', [CmsController::class, 'updateBanner'])->name('banners.update');
+    Route::delete('/banners/{cmsBanner}', [CmsController::class, 'destroyBanner'])->name('banners.destroy');
+
     Route::get('/forms', [CmsController::class, 'forms'])->name('forms');
+    Route::post('/forms', [CmsController::class, 'storeForm'])->name('forms.store');
+    Route::put('/forms/{cmsForm}', [CmsController::class, 'updateForm'])->name('forms.update');
+    Route::delete('/forms/{cmsForm}', [CmsController::class, 'destroyForm'])->name('forms.destroy');
+    Route::put('/forms/submissions/{submission}', [CmsController::class, 'updateSubmission'])->name('forms.submissions.update');
+    Route::post('/forms/submissions/{submission}/convert-crm', [CmsController::class, 'convertSubmissionToCrm'])->name('forms.submissions.convert');
+
     Route::get('/seo', [CmsController::class, 'seo'])->name('seo');
+    Route::post('/seo/save', [CmsController::class, 'saveSeo'])->name('seo.save');
+    Route::put('/seo/pages/{page}', [CmsController::class, 'updatePageSeo'])->name('seo.page.update');
+
     Route::get('/settings', [CmsController::class, 'settings'])->name('settings');
+    Route::post('/settings/save', [CmsController::class, 'saveSettings'])->name('settings.save');
 });
 
+Route::post('pages/{page}/publish', [PageController::class, 'publish'])->name('pages.publish');
+Route::post('pages/{page}/toggle-publish', [PageController::class, 'togglePublish'])->name('pages.toggle-publish');
+Route::post('pages/{page}/duplicate', [PageController::class, 'duplicate'])->name('pages.duplicate');
 Route::resource('pages', PageController::class);
+
+Route::post('projects/{project}/duplicate', [ProjectController::class, 'duplicate'])->name('projects.duplicate');
+Route::delete('projects/{project}/images/{image}', [ProjectController::class, 'destroyImage'])->name('projects.images.destroy');
 Route::resource('projects', ProjectController::class);
+
+Route::post('categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
 Route::resource('categories', CategoryController::class);
+
 Route::resource('posts', PostController::class);
 Route::resource('testimonials', TestimonialController::class);
 Route::resource('services', ServiceController::class);
+
+Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
+Route::delete('products/{product}/images/{image}', [ProductController::class, 'destroyImage'])->name('products.images.destroy');
 Route::resource('products', ProductController::class);
 Route::resource('orders', OrderController::class);
 

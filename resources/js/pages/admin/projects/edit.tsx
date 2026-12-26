@@ -7,18 +7,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Image as ImageIcon, UploadCloud, X } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, UploadCloud, X, Copy } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import AppLayout from '@/layouts/app/app-sidebar-layout';
 import { toast } from 'sonner';
+import { router } from '@inertiajs/react';
 
 export default function Edit({ project, categories }: { project: any, categories: any[] }) {
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         title: project.title,
+        slug: project.slug || '',
         category_id: project.category_id?.toString() || '',
+        division: project.division || '',
         description: project.description || '',
         client: project.client || '',
         role: project.role || '',
@@ -26,6 +28,9 @@ export default function Edit({ project, categories }: { project: any, categories
         video_url: project.video_url || '',
         completion_date: project.completion_date ? project.completion_date.split('T')[0] : '',
         is_published: project.is_published === 1 || project.is_published === true,
+        is_featured: project.is_featured === 1 || project.is_featured === true,
+        seo_title: project.seo_title || '',
+        seo_description: project.seo_description || '',
         cover_image: null as File | null,
         images: [] as File[],
     });
@@ -224,6 +229,32 @@ export default function Edit({ project, categories }: { project: any, categories
                                         Publicado
                                     </Label>
                                 </div>
+                                <div className="flex items-center space-x-2">
+                                    <Checkbox id="is_featured" checked={data.is_featured} onCheckedChange={(checked) => setData('is_featured', checked as boolean)} />
+                                    <Label htmlFor="is_featured" className="font-normal cursor-pointer">
+                                        Proyecto destacado
+                                    </Label>
+                                </div>
+                                <div>
+                                    <Label htmlFor="division">División (Opcional)</Label>
+                                    <Select value={data.division} onValueChange={(val) => setData('division', val)}>
+                                        <SelectTrigger className="w-full mt-1 bg-white">
+                                            <SelectValue placeholder="Selecciona división" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Eladora Print">Eladora Print</SelectItem>
+                                            <SelectItem value="Eladora Moments">Eladora Moments</SelectItem>
+                                            <SelectItem value="Eladora Studio">Eladora Studio</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div>
+                                    <Label htmlFor="slug">Slug URL</Label>
+                                    <Input id="slug" value={data.slug} onChange={e => setData('slug', e.target.value)} className="mt-1 bg-white font-mono text-xs" />
+                                </div>
+                                <Button type="button" variant="outline" size="sm" onClick={() => router.post(`/admin/projects/${project.id}/duplicate`)}>
+                                    <Copy className="mr-1.5 h-3.5 w-3.5" /> Duplicar proyecto
+                                </Button>
                             </CardContent>
                         </Card>
 
@@ -258,11 +289,10 @@ export default function Edit({ project, categories }: { project: any, categories
     );
 }
 
-Edit.layout = (page: any) => {
-    const breadcrumbs = [
-        { title: 'Dashboard', href: admin.dashboard() },
-        { title: 'Proyectos', href: admin.projects.index() },
+Edit.layout = {
+    breadcrumbs: [
+        { title: 'Sitio Web CMS', href: '/admin/cms' },
+        { title: 'Proyectos y portafolio', href: '/admin/projects' },
         { title: 'Editar Proyecto', href: '#' },
-    ];
-    return <AppLayout breadcrumbs={breadcrumbs}>{page}</AppLayout>;
+    ],
 };

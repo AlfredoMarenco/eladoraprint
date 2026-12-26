@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\WebhookController;
 use App\Http\Controllers\ShopController;
@@ -26,11 +27,17 @@ Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])-
 
 // Webhooks
 Route::post('/webhooks/mercadopago', [WebhookController::class, 'handleMercadoPago'])->name('webhooks.mercadopago');
+
+// Public CMS Forms & SEO endpoints
+Route::post('/forms/{slug}/submit', [PublicFormController::class, 'submit'])->name('public.forms.submit');
+Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('public.sitemap');
+Route::get('/robots.txt', [PublicController::class, 'robots'])->name('public.robots');
+
 // Dynamic Pages (Catch-all)
 Route::fallback(function (Request $request) {
     $slug = trim($request->path(), '/');
 
-    return app(PublicController::class)->page($slug);
+    return app(PublicController::class)->page($request, $slug);
 });
 
 require __DIR__.'/settings.php';

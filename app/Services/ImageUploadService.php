@@ -11,33 +11,40 @@ class ImageUploadService
 {
     /**
      * Sube, redimensiona y convierte una imagen a WebP.
-     *
-     * @param  string  $path  Carpeta de destino (ej: 'projects', 'posts')
-     * @param  int  $maxWidth  Ancho máximo
-     * @param  int  $quality  Calidad WebP (0-100)
-     * @return string Ruta relativa del archivo guardado en el storage
      */
     public function uploadAndOptimize(UploadedFile $file, string $path, int $maxWidth = 1920, int $quality = 80): string
     {
-        // Generar un nombre único
         $filename = uniqid().'_'.time().'.webp';
-        $fullPath = $path.'/'.$filename;
+        $fullPath = trim($path, '/').'/'.$filename;
 
-        // Crear una instancia de Intervention Image Manager usando el driver GD
         $manager = new ImageManager(new Driver);
-
-        // Leer la imagen subida
         $image = $manager->read($file->getRealPath());
-
-        // Redimensionar proporcionalmente solo si excede el ancho máximo
         $image->scaleDown(width: $maxWidth);
-
-        // Convertir a WebP en memoria
         $encoded = $image->toWebp(quality: $quality);
 
-        // Guardar en el storage público
         Storage::disk('public')->put($fullPath, (string) $encoded);
 
         return $fullPath;
+    }
+
+    /**
+     * Maneja la carga de cualquier archivo multimedia preservando PNG, SVG, ICO, PDF y videos,
+     * u optimizando fotografías JPG/WEBP con fallback seguro.
+     */
+    public function handleUpload(UploadedFile $file, string $folder = 'cms', bool $preserveOriginalFormat = false): string
+    {
+        $folder = trim($folder, '/');
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: '');
+        $preserveExts = ['png', 'svg', 'ico', 'pdf', 'mp4', 'webm', 'mov', 'gif'];
+
+        if ($preserveOriginalFormat || in_array($ext, $preserveExts, true)) {
+            return (string) Storage::disk('public')->putFile($folder, $file);
+        }
+
+        try {
+            return $this->uploadAndOptimize($file, $folder);
+        } catch (\Throwable) {
+            return (string) Storage::disk('public')->putFile($folder, $file);
+        }
     }
 }

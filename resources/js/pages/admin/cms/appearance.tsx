@@ -1,21 +1,45 @@
-import { Head, Link } from '@inertiajs/react';
-import { Palette, ArrowUpRight } from 'lucide-react';
-import { CmsPageHeader, CmsPendingNotice } from '@/components/cms/cms-page-header';
+import { useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { Palette, Save, Globe, Image as ImageIcon } from 'lucide-react';
+import { CmsPageHeader } from '@/components/cms/cms-page-header';
+import { CmsMediaPicker } from '@/components/cms/cms-media-picker';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
-interface AppearanceProps {
-    identity: {
-        company_name: string;
-        company_tagline: string;
-        document_logo_url: string;
-        panel_logo_url: string;
-        has_custom_document_logo: boolean;
-        has_custom_panel_logo: boolean;
+export default function CmsAppearance({ config }: { config: any }) {
+    const initial = config?.draft_data || config?.published_data || {};
+    const [form, setForm] = useState<Record<string, any>>(initial);
+    const [saving, setSaving] = useState(false);
+    const [pickerField, setPickerField] = useState<string | null>(null);
+
+    const setField = (k: string, v: any) => setForm((prev) => ({ ...prev, [k]: v }));
+
+    const handleSave = (publish: boolean) => {
+        setSaving(true);
+        router.post(
+            '/admin/cms/appearance/save',
+            { data: form, publish },
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success(publish ? 'Apariencia publicada en el sitio.' : 'Borrador guardado.'),
+                onError: () => toast.error('No se pudo guardar la apariencia.'),
+                onFinish: () => setSaving(false),
+            },
+        );
     };
-}
 
-export default function CmsAppearance({ identity }: AppearanceProps) {
+    const colorFields = [
+        { key: 'primary_color', label: 'Color primario (Dorado)' },
+        { key: 'secondary_color', label: 'Color de botones' },
+        { key: 'accent_color', label: 'Color de acento / gradientes' },
+        { key: 'bg_color', label: 'Fondo principal' },
+        { key: 'surface_color', label: 'Fondo secundario (Tarjetas / Footer)' },
+        { key: 'text_color', label: 'Texto principal' },
+    ];
+
     return (
         <>
             <Head title="Identidad y apariencia - Sitio Web CMS" />
@@ -23,76 +47,128 @@ export default function CmsAppearance({ identity }: AppearanceProps) {
                 <CmsPageHeader
                     icon={Palette}
                     title="Identidad y apariencia"
-                    description="Administración global de logotipos, favicon, paleta de colores, tipografías y estilos visuales del sitio público eladora.com.mx."
-                    status="pending"
+                    description="Personaliza logotipos, favicon, colores globales HEX, tipografías y estilos del sitio público eladora.com.mx."
                     showPublicSiteButton
+                    action={
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" disabled={saving} onClick={() => handleSave(false)}>
+                                <Save className="mr-1.5 h-4 w-4" /> Guardar borrador
+                            </Button>
+                            <Button size="sm" disabled={saving} onClick={() => handleSave(true)}>
+                                <Globe className="mr-1.5 h-4 w-4" /> Publicar cambios
+                            </Button>
+                        </div>
+                    }
                 />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Logotipos actuales registrados</CardTitle>
-                            <CardDescription>
-                                Recursos cargados actualmente en Configuración CRM.
-                            </CardDescription>
+                            <CardTitle>Logotipos y Favicon</CardTitle>
+                            <CardDescription>Selecciona desde la biblioteca multimedia o pega una URL.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="rounded-xl border border-border p-4 bg-muted/20 flex flex-col items-center gap-2">
-                                    <img
-                                        src={identity.panel_logo_url}
-                                        alt="Logo del panel"
-                                        className="h-14 w-auto object-contain"
-                                    />
-                                    <span className="text-xs text-muted-foreground">Logo del panel</span>
+                            {[
+                                { key: 'header_logo_url', label: 'Logo del encabezado (Header)' },
+                                { key: 'footer_logo_url', label: 'Logo del pie de página (Footer)' },
+                                { key: 'favicon_url', label: 'Favicon / Ícono web' },
+                            ].map((item) => (
+                                <div key={item.key} className="space-y-1.5">
+                                    <Label>{item.label}</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            value={form[item.key] || ''}
+                                            onChange={(e) => setField(item.key, e.target.value)}
+                                            placeholder="Usa emblema Eladora por defecto si está vacío"
+                                        />
+                                        <Button type="button" variant="outline" size="icon" onClick={() => setPickerField(item.key)}>
+                                            <ImageIcon className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
-                                <div className="rounded-xl border border-border p-4 bg-muted/20 flex flex-col items-center gap-2">
-                                    <img
-                                        src={identity.document_logo_url}
-                                        alt="Logo de documentos"
-                                        className="h-14 w-auto object-contain"
-                                    />
-                                    <span className="text-xs text-muted-foreground">Logo de documentos</span>
-                                </div>
-                            </div>
-                            <Button variant="outline" size="sm" asChild>
-                                <Link href="/admin/crm-settings">
-                                    Administrar logos actuales en Configuración CRM
-                                    <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
-                                </Link>
-                            </Button>
+                            ))}
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Identidad de marca activa</CardTitle>
-                            <CardDescription>Referencia actual de nombre y lema institucional.</CardDescription>
+                            <CardTitle>Paleta de Colores (HEX)</CardTitle>
+                            <CardDescription>Se aplican automáticamente al publicar.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-3 text-sm">
-                            <div>
-                                <p className="text-xs text-muted-foreground">Nombre comercial</p>
-                                <p className="font-semibold text-foreground">{identity.company_name}</p>
+                        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {colorFields.map((c) => (
+                                <div key={c.key} className="space-y-1.5">
+                                    <Label className="text-xs">{c.label}</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            type="color"
+                                            value={form[c.key] || '#C99D44'}
+                                            onChange={(e) => setField(c.key, e.target.value)}
+                                            className="h-9 w-12 p-1 cursor-pointer"
+                                        />
+                                        <Input
+                                            value={form[c.key] || ''}
+                                            onChange={(e) => setField(c.key, e.target.value)}
+                                            className="font-mono text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle>Tipografías y Botones</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div className="space-y-1.5">
+                                <Label>Fuente de títulos</Label>
+                                <select
+                                    value={form.heading_font || 'Playfair Display'}
+                                    onChange={(e) => setField('heading_font', e.target.value)}
+                                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="Playfair Display">Playfair Display</option>
+                                    <option value="Cormorant Garamond">Cormorant Garamond</option>
+                                    <option value="Google Sans">Google Sans</option>
+                                </select>
                             </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">Tagline</p>
-                                <p className="font-medium text-foreground">{identity.company_tagline}</p>
+                            <div className="space-y-1.5">
+                                <Label>Fuente de cuerpo</Label>
+                                <select
+                                    value={form.body_font || 'Google Sans'}
+                                    onChange={(e) => setField('body_font', e.target.value)}
+                                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="Google Sans">Google Sans</option>
+                                    <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                                </select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Estilo de botones</Label>
+                                <select
+                                    value={form.button_radius || 'full'}
+                                    onChange={(e) => setField('button_radius', e.target.value)}
+                                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="full">Píldora redondeada</option>
+                                    <option value="lg">Bordes suaves</option>
+                                    <option value="md">Rectangular clásico</option>
+                                </select>
                             </div>
                         </CardContent>
                     </Card>
                 </div>
-
-                <CmsPendingNotice
-                    stageTitle="Personalizador visual del sitio público en desarrollo"
-                    summary="Esta sección centralizará la apariencia exclusiva de eladora.com.mx sin requerir cambios en el código fuente."
-                    plannedCapabilities={[
-                        'Carga de logotipo exclusivo para cabecera y footer web',
-                        'Gestión de favicon e íconos web',
-                        'Selector de paleta de colores y gradientes del sitio público',
-                        'Configuración de tipografías y estilos de botones',
-                    ]}
-                />
             </div>
+
+            <CmsMediaPicker
+                open={pickerField !== null}
+                onOpenChange={(o) => !o && setPickerField(null)}
+                onSelect={(item) => {
+                    if (pickerField) setField(pickerField, item.url);
+                }}
+            />
         </>
     );
 }

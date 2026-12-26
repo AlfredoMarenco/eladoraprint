@@ -17,6 +17,7 @@ import {
     ArrowUpRight,
     FileText,
     Edit,
+    Clock,
 } from 'lucide-react';
 import { CmsPageHeader } from '@/components/cms/cms-page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,10 @@ interface OverviewProps {
         products_total: number;
         products_active: number;
         categories_total: number;
+        media_total: number;
+        banners_active: number;
+        submissions_new: number;
+        submissions_total: number;
         posts_total: number;
         posts_published: number;
         orders_total: number;
@@ -43,11 +48,33 @@ interface OverviewProps {
         title: string;
         slug: string;
         is_published: boolean;
+        has_unpublished_changes?: boolean;
         updated_at: string;
+    }>;
+    recent_submissions: Array<{
+        id: number;
+        contact_name: string | null;
+        contact_email: string | null;
+        universe: string;
+        status: string;
+        created_at: string;
+        form?: { name: string };
+    }>;
+    recent_changes: Array<{
+        type: string;
+        title: string;
+        status: string;
+        updated_at: string;
+        href: string;
     }>;
 }
 
-export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
+export default function CmsOverview({
+    stats,
+    recent_pages,
+    recent_submissions,
+    recent_changes,
+}: OverviewProps) {
     const kpis = [
         {
             label: 'Páginas publicadas',
@@ -71,27 +98,27 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
             icon: ShoppingBag,
         },
         {
-            label: 'Categorías',
-            value: stats.categories_total,
-            helper: `${stats.posts_published} artículos publicados`,
-            href: '/admin/categories',
-            icon: Tags,
+            label: 'Solicitudes web',
+            value: stats.submissions_new,
+            helper: `${stats.submissions_total} recibidas en total`,
+            href: '/admin/cms/forms',
+            icon: Inbox,
         },
     ];
 
     const quickSections = [
-        { title: 'Páginas y constructor', desc: 'Administra páginas y contenidos', href: '/admin/pages', icon: LayoutTemplate, active: true },
-        { title: 'Identidad y apariencia', desc: 'Logotipos, colores y estilos', href: '/admin/cms/appearance', icon: Palette, active: false },
-        { title: 'Menús y navegación', desc: 'Encabezado, enlaces y footer', href: '/admin/cms/navigation', icon: Compass, active: false },
-        { title: 'Biblioteca multimedia', desc: 'Imágenes y recursos gráficos', href: '/admin/cms/media', icon: FolderOpen, active: false },
-        { title: 'Servicios y divisiones', desc: 'Print, Moments y Studio', href: '/admin/cms/divisions', icon: Layers, active: false },
-        { title: 'Proyectos y portafolio', desc: 'Trabajos publicados', href: '/admin/projects', icon: Image, active: true },
-        { title: 'Productos y tienda', desc: 'Catálogo e inventario', href: '/admin/products', icon: ShoppingBag, active: true },
-        { title: 'Categorías y colecciones', desc: 'Clasificación del catálogo', href: '/admin/categories', icon: Tags, active: true },
-        { title: 'Banners y promociones', desc: 'Campañas y anuncios', href: '/admin/cms/banners', icon: Megaphone, active: false },
-        { title: 'Formularios y solicitudes', desc: 'Consultas del sitio público', href: '/admin/cms/forms', icon: Inbox, active: false },
-        { title: 'SEO y analítica', desc: 'Metadatos e indexación', href: '/admin/cms/seo', icon: Search, active: false },
-        { title: 'Configuración web', desc: 'Datos de contacto y redes', href: '/admin/cms/settings', icon: SlidersHorizontal, active: false },
+        { title: 'Páginas y constructor', desc: 'Constructor visual por bloques', href: '/admin/pages', icon: LayoutTemplate },
+        { title: 'Identidad y apariencia', desc: 'Logos, colores HEX y fuentes', href: '/admin/cms/appearance', icon: Palette },
+        { title: 'Menús y navegación', desc: 'Encabezado, enlaces y footer', href: '/admin/cms/navigation', icon: Compass },
+        { title: 'Biblioteca multimedia', desc: `${stats.media_total} archivos registrados`, href: '/admin/cms/media', icon: FolderOpen },
+        { title: 'Servicios y divisiones', desc: 'Print, Moments y Studio', href: '/admin/cms/divisions', icon: Layers },
+        { title: 'Proyectos y portafolio', desc: 'Trabajos y destacados', href: '/admin/projects', icon: Image },
+        { title: 'Productos y tienda', desc: 'Catálogo, variantes y precios', href: '/admin/products', icon: ShoppingBag },
+        { title: 'Categorías y colecciones', desc: `${stats.categories_total} categorías activas`, href: '/admin/categories', icon: Tags },
+        { title: 'Banners y promociones', desc: `${stats.banners_active} activos ahora`, href: '/admin/cms/banners', icon: Megaphone },
+        { title: 'Formularios y solicitudes', desc: 'Contacto y conversión a CRM', href: '/admin/cms/forms', icon: Inbox },
+        { title: 'SEO y analítica', desc: 'Metadatos, sitemap y medición', href: '/admin/cms/seo', icon: Search },
+        { title: 'Configuración web', desc: 'WhatsApp, redes y aviso legal', href: '/admin/cms/settings', icon: SlidersHorizontal },
     ];
 
     return (
@@ -101,7 +128,7 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
                 <CmsPageHeader
                     icon={LayoutDashboard}
                     title="Resumen del sitio"
-                    description="Centro de control de Sitio Web CMS para eladora.com.mx. Muestra únicamente registros reales almacenados actualmente en la plataforma."
+                    description="Panel central de Sitio Web CMS para eladora.com.mx con métricas reales, últimas modificaciones y accesos directos."
                     showPublicSiteButton
                 />
 
@@ -131,44 +158,75 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
                     })}
                 </div>
 
-                {/* Recent Pages & Web Requests Status */}
+                {/* Recent Pages + Submissions + Recent Changes */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <Card className="lg:col-span-2">
+                    <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
                                 <CardTitle>Páginas registradas</CardTitle>
-                                <CardDescription>Estado real de publicación en el sitio web.</CardDescription>
+                                <CardDescription>Estado de publicación.</CardDescription>
                             </div>
                             <Button variant="outline" size="sm" asChild>
                                 <Link href="/admin/pages">Ver todas</Link>
                             </Button>
                         </CardHeader>
                         <CardContent>
-                            {recent_pages.length === 0 ? (
+                            <div className="divide-y divide-border/60">
+                                {recent_pages.map((p) => (
+                                    <div key={p.id} className="flex items-center justify-between py-2.5 gap-3">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium truncate">{p.title}</p>
+                                                <p className="text-xs font-mono text-muted-foreground">/{p.slug}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <Badge variant={p.is_published ? 'default' : 'secondary'}>
+                                                {p.has_unpublished_changes ? 'Cambios' : p.is_published ? 'Publicada' : 'Borrador'}
+                                            </Badge>
+                                            <Button variant="ghost" size="icon" asChild>
+                                                <Link href={`/admin/pages/${p.id}/edit`}>
+                                                    <Edit className="h-4 w-4" />
+                                                </Link>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle>Solicitudes recientes</CardTitle>
+                                <CardDescription>Formularios recibidos ({stats.orders_total} pedidos tienda).</CardDescription>
+                            </div>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href="/admin/cms/forms">Gestionar</Link>
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            {recent_submissions.length === 0 ? (
                                 <p className="text-sm text-muted-foreground py-6 text-center">
-                                    No hay páginas registradas todavía.
+                                    Aún no hay solicitudes enviadas desde los formularios web.
                                 </p>
                             ) : (
                                 <div className="divide-y divide-border/60">
-                                    {recent_pages.map((p) => (
-                                        <div key={p.id} className="flex items-center justify-between py-3 gap-4">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-medium text-foreground truncate">{p.title}</p>
-                                                    <p className="text-xs font-mono text-muted-foreground">/{p.slug}</p>
-                                                </div>
+                                    {recent_submissions.map((sub) => (
+                                        <div key={sub.id} className="py-2.5 flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium truncate">
+                                                    {sub.contact_name || sub.contact_email || `Solicitud #${sub.id}`}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground truncate">
+                                                    {sub.form?.name || 'Formulario'} • {sub.universe}
+                                                </p>
                                             </div>
-                                            <div className="flex items-center gap-2 shrink-0">
-                                                <Badge variant={p.is_published ? 'default' : 'secondary'}>
-                                                    {p.is_published ? 'Publicada' : 'Borrador'}
-                                                </Badge>
-                                                <Button variant="ghost" size="icon" asChild>
-                                                    <Link href={`/admin/pages/${p.id}/edit`} aria-label={`Editar ${p.title}`}>
-                                                        <Edit className="h-4 w-4" />
-                                                    </Link>
-                                                </Button>
-                                            </div>
+                                            <Badge variant={sub.status === 'new' ? 'default' : 'secondary'}>
+                                                {sub.status}
+                                            </Badge>
                                         </div>
                                     ))}
                                 </div>
@@ -178,22 +236,29 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Solicitudes web</CardTitle>
-                            <CardDescription>Formularios y pedidos registrados.</CardDescription>
+                            <CardTitle className="flex items-center gap-2">
+                                <Clock className="h-4 w-4 text-primary" />
+                                Últimas modificaciones
+                            </CardTitle>
+                            <CardDescription>Actividad reciente en el CMS.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
-                                <p className="text-xs font-medium text-muted-foreground">Pedidos de tienda registrados</p>
-                                <p className="text-2xl font-bold text-foreground mt-1">{stats.orders_total}</p>
-                            </div>
-                            <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/5 p-4 space-y-1.5">
-                                <p className="text-xs font-semibold text-foreground">Bandeja de formularios web</p>
-                                <p className="text-xs text-muted-foreground">
-                                    Pendiente de configuración en una etapa posterior del CMS.
-                                </p>
-                                <Link href="/admin/cms/forms" className="inline-flex items-center text-xs font-medium text-primary hover:underline pt-1">
-                                    Ir a Formularios y solicitudes <ArrowUpRight className="ml-0.5 h-3 w-3" />
-                                </Link>
+                        <CardContent>
+                            <div className="divide-y divide-border/60">
+                                {recent_changes.map((chg, idx) => (
+                                    <Link
+                                        key={idx}
+                                        href={chg.href}
+                                        className="flex items-center justify-between py-2.5 gap-2 hover:bg-muted/30 rounded px-1 -mx-1 transition-colors"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-medium truncate">{chg.title}</p>
+                                            <p className="text-xs text-muted-foreground">{chg.type}</p>
+                                        </div>
+                                        <Badge variant="outline" className="text-[11px] shrink-0">
+                                            {chg.status}
+                                        </Badge>
+                                    </Link>
+                                ))}
                             </div>
                         </CardContent>
                     </Card>
@@ -202,8 +267,8 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
                 {/* Quick Access Directory */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Secciones de Sitio Web CMS</CardTitle>
-                        <CardDescription>Acceso rápido a las 14 áreas administrativas del nuevo CMS.</CardDescription>
+                        <CardTitle>Herramientas de Sitio Web CMS</CardTitle>
+                        <CardDescription>Acceso directo a las 14 secciones administrativas.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -219,14 +284,7 @@ export default function CmsOverview({ stats, recent_pages }: OverviewProps) {
                                             <Icon className="h-4 w-4" />
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <p className="text-sm font-semibold text-foreground truncate">{sec.title}</p>
-                                                {!sec.active && (
-                                                    <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400 shrink-0">
-                                                        Etapa 2+
-                                                    </span>
-                                                )}
-                                            </div>
+                                            <p className="text-sm font-semibold text-foreground truncate">{sec.title}</p>
                                             <p className="text-xs text-muted-foreground mt-0.5 truncate">{sec.desc}</p>
                                         </div>
                                     </Link>

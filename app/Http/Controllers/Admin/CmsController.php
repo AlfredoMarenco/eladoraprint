@@ -3,20 +3,28 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\BusinessSetting;
 use App\Models\Category;
 use App\Models\Client;
+use App\Models\CmsBanner;
+use App\Models\CmsConfig;
+use App\Models\CmsDivision;
+use App\Models\CmsForm;
+use App\Models\CmsFormSubmission;
+use App\Models\CmsMedia;
 use App\Models\Opportunity;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\Project;
-use App\Models\ProjectImage;
-use App\Models\Service;
 use App\Models\Testimonial;
+use App\Services\CmsBootstrapService;
+use App\Services\ImageUploadService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,14 +32,52 @@ class CmsController extends Controller
 {
     public function overview(): Response
     {
+        CmsBootstrapService::ensureInitialized();
+
         $pagesTotal = Page::count();
         $pagesPublished = Page::where('is_published', true)->count();
-
         $projectsTotal = Project::count();
         $projectsPublished = Project::where('is_published', true)->count();
-
         $productsTotal = Product::count();
         $productsActive = Product::where('is_active', true)->count();
+
+        $recentSubmissions = CmsFormSubmission::with('form:id,name')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $recentChanges = collect()
+            ->merge(Page::latest('updated_at')->take(4)->get()->map(fn ($p) => [
+                'type' => 'Página',
+                'title' => $p->title,
+                'status' => $p->has_unpublished_changes ? 'Borrador pendiente' : ($p->is_published ? 'Publicada' : 'Borrador'),
+                'updated_at' => optional($p->updated_at)->toIso8601String(),
+                'href' => "/admin/pages/{$p->id}/edit",
+            ]))
+            ->merge(Product::latest('updated_at')->take(3)->get()->map(fn ($p) => [
+                'type' => 'Producto',
+                'title' => $p->name,
+                'status' => $p->is_active ? 'Activo' : 'Inactivo',
+                'updated_at' => optional($p->updated_at)->toIso8601String(),
+                'href' => "/admin/products/{$p->id}/edit",
+            ]))
+            ->merge(Project::latest('updated_at')->take(3)->get()->map(fn ($p) => [
+                'type' => 'Proyecto',
+                'title' => $p->title,
+                'status' => $p->is_published ? 'Publicado' : 'Borrador',
+                'updated_at' => optional($p->updated_at)->toIso8601String(),
+                'href' => "/admin/projects/{$p->id}/edit",
+            ]))
+            ->merge(CmsDivision::latest('updated_at')->take(3)->get()->map(fn ($d) => [
+                'type' => 'División',
+                'title' => $d->name,
+                'status' => $d->is_visible ? 'Visible' : 'Oculta',
+                'updated_at' => optional($d->updated_at)->toIso8601String(),
+                'href' => '/admin/cms/divisions',
+            ]))
+            ->sortByDesc('updated_at')
+            ->take(8)
+            ->values();
 
         return Inertia::render('admin/cms/overview', [
             'stats' => [
@@ -43,118 +89,654 @@ class CmsController extends Controller
                 'products_total' => $productsTotal,
                 'products_active' => $productsActive,
                 'categories_total' => Category::count(),
+                'media_total' => CmsMedia::count(),
+                'banners_active' => CmsBanner::where('is_active', true)->count(),
+                'submissions_new' => CmsFormSubmission::where('status', 'new')->count(),
+                'submissions_total' => CmsFormSubmission::count(),
                 'posts_total' => Post::count(),
                 'posts_published' => Post::where('is_published', true)->count(),
                 'orders_total' => Order::count(),
                 'testimonials_total' => Testimonial::count(),
             ],
-            'recent_pages' => Page::select('id', 'title', 'slug', 'is_published', 'updated_at')
+            'recent_pages' => Page::select('id', 'title', 'slug', 'is_published', 'has_unpublished_changes', 'updated_at')
                 ->latest('updated_at')
                 ->take(6)
+                ->get(),
+            'recent_submissions' => $recentSubmissions,
+            'recent_changes' => $recentChanges,
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+    // 3. IDENTIDAD Y APARIENCIA
+    // ------------------------------------------------------------------
+    public function appearance(): Response
+    {
+        CmsBootstrapService::ensureInitialized();
+        $config = CmsConfig::where('section', 'appearance')->first();
+
+        return Inertia::render('admin/cms/appearance', [
+            'config' => $config,
+        ]);
+    }
+
+    public function saveAppearance(Request $request): RedirectResponse
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        $validated = $request->validate([
+            'data' => 'required|array',
+            'publish' => 'boolean',
+        ]);
+
+        $config = CmsConfig::firstOrCreate(['section' => 'appearance']);
+        $publish = $request->boolean('publish');
+
+        $config->draft_data = $validated['data'];
+        if ($publish) {
+            $config->published_data = $validated['data'];
+            $config->has_unpublished_changes = false;
+            $config->published_at = now();
+        } else {
+            $config->has_unpublished_changes = true;
+        }
+        $config->save();
+
+        return back()->with('success', $publish ? 'Identidad y apariencia publicadas en el sitio.' : 'Borrador de apariencia guardado.');
+    }
+
+    // ------------------------------------------------------------------
+    // 4. MENÚS Y NAVEGACIÓN
+    // ------------------------------------------------------------------
+    public function navigation(): Response
+    {
+        CmsBootstrapService::ensureInitialized();
+        $config = CmsConfig::where('section', 'navigation')->first();
+        $pages = Page::select('id', 'title', 'slug', 'is_published')->orderBy('title')->get();
+
+        return Inertia::render('admin/cms/navigation', [
+            'config' => $config,
+            'available_pages' => $pages,
+        ]);
+    }
+
+    public function saveNavigation(Request $request): RedirectResponse
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        $validated = $request->validate([
+            'data' => 'required|array',
+            'publish' => 'boolean',
+        ]);
+
+        $config = CmsConfig::firstOrCreate(['section' => 'navigation']);
+        $publish = $request->boolean('publish');
+
+        $config->draft_data = $validated['data'];
+        if ($publish) {
+            $config->published_data = $validated['data'];
+            $config->has_unpublished_changes = false;
+            $config->published_at = now();
+        } else {
+            $config->has_unpublished_changes = true;
+        }
+        $config->save();
+
+        return back()->with('success', $publish ? 'Menús y navegación publicados en el sitio.' : 'Borrador de navegación guardado.');
+    }
+
+    // ------------------------------------------------------------------
+    // 5. BIBLIOTECA MULTIMEDIA
+    // ------------------------------------------------------------------
+    public function media(Request $request): Response|JsonResponse
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        $query = CmsMedia::query()->latest();
+
+        if ($folder = $request->string('folder')->trim()->toString()) {
+            if ($folder !== 'all') {
+                $query->where('folder', $folder);
+            }
+        }
+
+        if ($type = $request->string('type')->trim()->toString()) {
+            if ($type !== 'all') {
+                $query->where('file_type', $type);
+            }
+        }
+
+        if ($search = $request->string('search')->trim()->toString()) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('filename', 'like', "%{$search}%")
+                    ->orWhere('alt_text', 'like', "%{$search}%");
+            });
+        }
+
+        $items = $query->get()->map(function (CmsMedia $item) {
+            $item->setAttribute('usage_count', $this->countMediaUsage($item->url));
+
+            return $item;
+        });
+
+        $folders = CmsMedia::query()->select('folder')->distinct()->pluck('folder')->values();
+
+        if ($request->boolean('json') || $request->wantsJson()) {
+            return response()->json([
+                'items' => $items,
+                'folders' => $folders,
+            ]);
+        }
+
+        return Inertia::render('admin/cms/media', [
+            'media_items' => $items,
+            'folders' => $folders,
+        ]);
+    }
+
+    public function uploadMedia(Request $request, ImageUploadService $imageService): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'files' => 'required|array|min:1',
+            'files.*' => 'required|file|max:20480',
+            'folder' => 'nullable|string|max:80',
+            'alt_text' => 'nullable|string|max:255',
+        ]);
+
+        $folder = Str::slug($request->string('folder')->toString() ?: 'general') ?: 'general';
+        $created = [];
+
+        foreach ($request->file('files', []) as $file) {
+            $mime = (string) $file->getMimeType();
+            $ext = strtolower($file->getClientOriginalExtension() ?: '');
+            $fileType = match (true) {
+                str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov'], true) => 'video',
+                $mime === 'application/pdf' || $ext === 'pdf' => 'pdf',
+                $ext === 'svg' => 'graphic',
+                default => 'image',
+            };
+
+            $diskPath = $imageService->handleUpload($file, "cms/{$folder}");
+            $url = '/storage/'.ltrim($diskPath, '/');
+            $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'archivo';
+
+            $created[] = CmsMedia::create([
+                'folder' => $folder,
+                'name' => $origName,
+                'filename' => basename($diskPath),
+                'disk_path' => $diskPath,
+                'url' => $url,
+                'mime_type' => $mime,
+                'file_type' => $fileType,
+                'size_bytes' => $file->getSize() ?: 0,
+                'alt_text' => $request->input('alt_text') ?: $origName,
+            ]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['created' => $created], 201);
+        }
+
+        return back()->with('success', count($created).' archivo(s) subido(s) a la biblioteca.');
+    }
+
+    public function updateMedia(Request $request, CmsMedia $cmsMedia): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'folder' => 'required|string|max:80',
+            'alt_text' => 'nullable|string|max:255',
+        ]);
+
+        $validated['folder'] = Str::slug($validated['folder']) ?: 'general';
+        $cmsMedia->update($validated);
+
+        return back()->with('success', 'Archivo actualizado.');
+    }
+
+    public function replaceMedia(Request $request, CmsMedia $cmsMedia, ImageUploadService $imageService): RedirectResponse
+    {
+        $request->validate([
+            'file' => 'required|file|max:20480',
+        ]);
+
+        $file = $request->file('file');
+        $folder = $cmsMedia->folder ?: 'general';
+        $newPath = $imageService->handleUpload($file, "cms/{$folder}");
+
+        if (! str_starts_with($cmsMedia->disk_path, '/images/') && Storage::disk('public')->exists($cmsMedia->disk_path)) {
+            Storage::disk('public')->delete($cmsMedia->disk_path);
+        }
+
+        $cmsMedia->update([
+            'filename' => basename($newPath),
+            'disk_path' => $newPath,
+            'url' => '/storage/'.ltrim($newPath, '/'),
+            'mime_type' => (string) $file->getMimeType(),
+            'size_bytes' => $file->getSize() ?: 0,
+        ]);
+
+        return back()->with('success', 'Archivo reemplazado correctamente.');
+    }
+
+    public function destroyMedia(CmsMedia $cmsMedia): RedirectResponse
+    {
+        if (! str_starts_with($cmsMedia->disk_path, '/images/') && Storage::disk('public')->exists($cmsMedia->disk_path)) {
+            Storage::disk('public')->delete($cmsMedia->disk_path);
+        }
+
+        $cmsMedia->delete();
+
+        return back()->with('success', 'Archivo eliminado de la biblioteca.');
+    }
+
+    private function countMediaUsage(string $url): int
+    {
+        if ($url === '') {
+            return 0;
+        }
+
+        $count = 0;
+        $count += CmsDivision::where('cover_image_url', $url)->orWhere('logo_url', $url)->count();
+        $count += CmsBanner::where('image_url', $url)->count();
+        $count += Category::where('image_url', $url)->count();
+        $count += Page::where('og_image_url', $url)->count();
+
+        return $count;
+    }
+
+    // ------------------------------------------------------------------
+    // 6. SERVICIOS Y DIVISIONES
+    // ------------------------------------------------------------------
+    public function divisions(): Response
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        return Inertia::render('admin/cms/divisions', [
+            'divisions' => CmsDivision::orderBy('sort_order')->get(),
+        ]);
+    }
+
+    public function storeDivision(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'intro_text' => 'nullable|string|max:1000',
+            'description' => 'nullable|string',
+            'icon_name' => 'nullable|string|max:80',
+            'logo_url' => 'nullable|string|max:500',
+            'cover_image_url' => 'nullable|string|max:500',
+            'gallery' => 'nullable|array',
+            'services_list' => 'nullable|array',
+            'cta_label' => 'nullable|string|max:80',
+            'cta_url' => 'nullable|string|max:500',
+            'is_visible' => 'boolean',
+        ]);
+
+        $slug = Str::slug($validated['name']);
+        $base = $slug;
+        $i = 1;
+        while (CmsDivision::where('slug', $slug)->exists()) {
+            $slug = "{$base}-{$i}";
+            $i++;
+        }
+
+        $validated['slug'] = $slug;
+        $validated['sort_order'] = (CmsDivision::max('sort_order') ?? 0) + 1;
+        CmsDivision::create($validated);
+
+        return back()->with('success', 'División creada correctamente.');
+    }
+
+    public function updateDivision(Request $request, CmsDivision $cmsDivision): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'intro_text' => 'nullable|string|max:1000',
+            'description' => 'nullable|string',
+            'icon_name' => 'nullable|string|max:80',
+            'logo_url' => 'nullable|string|max:500',
+            'cover_image_url' => 'nullable|string|max:500',
+            'gallery' => 'nullable|array',
+            'services_list' => 'nullable|array',
+            'cta_label' => 'nullable|string|max:80',
+            'cta_url' => 'nullable|string|max:500',
+            'is_visible' => 'boolean',
+            'publish' => 'boolean',
+        ]);
+
+        $publish = $request->boolean('publish', true);
+        unset($validated['publish']);
+
+        if ($publish) {
+            $validated['has_unpublished_changes'] = false;
+            $validated['draft_data'] = null;
+            $cmsDivision->update($validated);
+        } else {
+            $cmsDivision->update([
+                'draft_data' => $validated,
+                'has_unpublished_changes' => true,
+            ]);
+        }
+
+        return back()->with('success', $publish ? 'División actualizada y publicada.' : 'Borrador de división guardado.');
+    }
+
+    public function reorderDivisions(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ordered_ids' => 'required|array',
+            'ordered_ids.*' => 'integer|exists:cms_divisions,id',
+        ]);
+
+        foreach ($request->input('ordered_ids') as $idx => $id) {
+            CmsDivision::where('id', $id)->update(['sort_order' => $idx + 1]);
+        }
+
+        return back()->with('success', 'Orden de divisiones actualizado.');
+    }
+
+    // ------------------------------------------------------------------
+    // 10. BANNERS Y PROMOCIONES
+    // ------------------------------------------------------------------
+    public function banners(): Response
+    {
+        return Inertia::render('admin/cms/banners', [
+            'banners' => CmsBanner::orderBy('sort_order')->latest()->get(),
+        ]);
+    }
+
+    public function storeBanner(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:500',
+            'banner_type' => 'required|in:top_bar,inline_banner,popup',
+            'image_url' => 'nullable|string|max:500',
+            'cta_label' => 'nullable|string|max:80',
+            'cta_url' => 'nullable|string|max:500',
+            'bg_color' => 'nullable|string|max:30',
+            'text_color' => 'nullable|string|max:30',
+            'button_color' => 'nullable|string|max:30',
+            'placement' => 'required|in:all,home,shop,portfolio',
+            'show_desktop' => 'boolean',
+            'show_tablet' => 'boolean',
+            'show_mobile' => 'boolean',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date',
+            'is_active' => 'boolean',
+        ]);
+
+        $validated['sort_order'] = (CmsBanner::max('sort_order') ?? 0) + 1;
+        CmsBanner::create($validated);
+
+        return back()->with('success', 'Banner creado correctamente.');
+    }
+
+    public function updateBanner(Request $request, CmsBanner $cmsBanner): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:500',
+            'banner_type' => 'required|in:top_bar,inline_banner,popup',
+            'image_url' => 'nullable|string|max:500',
+            'cta_label' => 'nullable|string|max:80',
+            'cta_url' => 'nullable|string|max:500',
+            'bg_color' => 'nullable|string|max:30',
+            'text_color' => 'nullable|string|max:30',
+            'button_color' => 'nullable|string|max:30',
+            'placement' => 'required|in:all,home,shop,portfolio',
+            'show_desktop' => 'boolean',
+            'show_tablet' => 'boolean',
+            'show_mobile' => 'boolean',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date',
+            'is_active' => 'boolean',
+        ]);
+
+        $cmsBanner->update($validated);
+
+        return back()->with('success', 'Banner actualizado.');
+    }
+
+    public function destroyBanner(CmsBanner $cmsBanner): RedirectResponse
+    {
+        $cmsBanner->delete();
+
+        return back()->with('success', 'Banner eliminado.');
+    }
+
+    // ------------------------------------------------------------------
+    // 11. FORMULARIOS Y SOLICITUDES
+    // ------------------------------------------------------------------
+    public function forms(): Response
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        return Inertia::render('admin/cms/forms', [
+            'forms' => CmsForm::withCount('submissions')->latest()->get(),
+            'submissions' => CmsFormSubmission::with(['form:id,name', 'client:id,name', 'opportunity:id,folio,title'])
+                ->latest()
+                ->take(100)
                 ->get(),
         ]);
     }
 
-    public function appearance(): Response
+    public function storeForm(Request $request): RedirectResponse
     {
-        $docLogo = BusinessSetting::get('company_logo_path', '');
-        $panelLogo = BusinessSetting::get('panel_logo_path', '');
-
-        return Inertia::render('admin/cms/appearance', [
-            'identity' => [
-                'company_name' => BusinessSetting::get('company_name', 'Eladora'),
-                'company_tagline' => BusinessSetting::get('company_tagline', 'Taller de Impresión Fina • Diseño • Experiencias'),
-                'document_logo_url' => ($docLogo && Storage::disk('public')->exists($docLogo))
-                    ? '/storage/'.ltrim($docLogo, '/')
-                    : '/images/logo.png',
-                'panel_logo_url' => ($panelLogo && Storage::disk('public')->exists($panelLogo))
-                    ? '/storage/'.ltrim($panelLogo, '/')
-                    : '/images/logo.png',
-                'has_custom_document_logo' => (bool) ($docLogo && Storage::disk('public')->exists($docLogo)),
-                'has_custom_panel_logo' => (bool) ($panelLogo && Storage::disk('public')->exists($panelLogo)),
-            ],
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:500',
+            'fields' => 'required|array|min:1',
+            'submit_label' => 'required|string|max:80',
+            'confirmation_message' => 'nullable|string|max:500',
+            'is_active' => 'boolean',
         ]);
+
+        $slug = Str::slug($validated['name']);
+        $base = $slug;
+        $i = 1;
+        while (CmsForm::where('slug', $slug)->exists()) {
+            $slug = "{$base}-{$i}";
+            $i++;
+        }
+        $validated['slug'] = $slug;
+
+        CmsForm::create($validated);
+
+        return back()->with('success', 'Formulario creado correctamente.');
     }
 
-    public function navigation(): Response
+    public function updateForm(Request $request, CmsForm $cmsForm): RedirectResponse
     {
-        return Inertia::render('admin/cms/navigation', [
-            'published_pages_count' => Page::where('is_published', true)->count(),
-            'active_routes' => [
-                ['label' => 'Inicio', 'href' => '/', 'location' => 'Navbar y Hero'],
-                ['label' => 'Servicios', 'href' => '/#servicios', 'location' => 'Navbar y Sección Servicios'],
-                ['label' => 'Catálogo', 'href' => '/portfolio', 'location' => 'Navbar y Footer'],
-                ['label' => 'Tienda', 'href' => '/shop', 'location' => 'Navbar, Botón CTA y Footer'],
-                ['label' => 'Nosotros', 'href' => '/#nosotros', 'location' => 'Navbar (Sección Fundadora)'],
-                ['label' => 'Contacto', 'href' => '/#contacto', 'location' => 'Navbar y Footer'],
-                ['label' => 'Blog', 'href' => '/blog', 'location' => 'Footer'],
-                ['label' => 'Sobre Mí', 'href' => '/about', 'location' => 'Footer'],
-            ],
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:500',
+            'fields' => 'required|array|min:1',
+            'submit_label' => 'required|string|max:80',
+            'confirmation_message' => 'nullable|string|max:500',
+            'is_active' => 'boolean',
         ]);
+
+        $cmsForm->update($validated);
+
+        return back()->with('success', 'Formulario actualizado.');
     }
 
-    public function media(): Response
+    public function destroyForm(CmsForm $cmsForm): RedirectResponse
     {
-        return Inertia::render('admin/cms/media', [
-            'media_stats' => [
-                'project_images' => ProjectImage::count(),
-                'product_images' => ProductImage::count(),
-                'projects_with_cover' => Project::whereNotNull('cover_image')->where('cover_image', '!=', '')->count(),
-            ],
+        $cmsForm->delete();
+
+        return back()->with('success', 'Formulario eliminado.');
+    }
+
+    public function updateSubmission(Request $request, CmsFormSubmission $submission): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:new,in_review,converted,archived',
+            'notes' => 'nullable|string|max:2000',
         ]);
+
+        $submission->update($validated);
+
+        return back()->with('success', 'Solicitud actualizada.');
     }
 
-    public function divisions(): Response
+    public function convertSubmissionToCrm(CmsFormSubmission $submission): RedirectResponse
     {
-        return Inertia::render('admin/cms/divisions', [
-            'services_count' => Service::count(),
+        if ($submission->opportunity_id) {
+            return back()->with('info', 'Esta solicitud ya fue vinculada al CRM.');
+        }
+
+        $client = null;
+        if ($submission->contact_email) {
+            $client = Client::where('email', $submission->contact_email)->first();
+        }
+        if (! $client && $submission->contact_phone) {
+            $client = Client::where('phone', $submission->contact_phone)->orWhere('whatsapp', $submission->contact_phone)->first();
+        }
+
+        if (! $client) {
+            $client = Client::create([
+                'name' => $submission->contact_name ?: 'Prospecto Web',
+                'email' => $submission->contact_email,
+                'phone' => $submission->contact_phone,
+                'whatsapp' => $submission->contact_phone,
+                'channel' => 'website',
+                'first_contact_at' => now()->toDateString(),
+                'status' => 'active',
+            ]);
+        }
+
+        $nextId = (Opportunity::withTrashed()->max('id') ?? 0) + 1;
+        $folio = sprintf('OPP-WEB-%04d', $nextId);
+
+        $opportunity = Opportunity::create([
+            'folio' => $folio,
+            'client_id' => $client->id,
+            'universe' => in_array($submission->universe, ['print', 'studio', 'moments'], true) ? $submission->universe : 'print',
+            'title' => 'Solicitud Web: '.($submission->contact_name ?: $submission->form?->name ?: 'Contacto'),
+            'description' => collect($submission->payload)->map(fn ($v, $k) => "{$k}: ".(is_array($v) ? implode(', ', $v) : $v))->implode("\n"),
+            'contact_channel' => 'website',
+            'entry_date' => now()->toDateString(),
+            'priority' => 'medium',
+            'stage' => 'nuevo_contacto',
         ]);
-    }
 
-    public function banners(): Response
-    {
-        return Inertia::render('admin/cms/banners');
-    }
-
-    public function forms(): Response
-    {
-        return Inertia::render('admin/cms/forms', [
-            'crm_reference' => [
-                'clients_count' => Client::count(),
-                'opportunities_count' => Opportunity::count(),
-            ],
+        $submission->update([
+            'client_id' => $client->id,
+            'opportunity_id' => $opportunity->id,
+            'status' => 'converted',
         ]);
+
+        return back()->with('success', "Solicitud vinculada al CRM como oportunidad {$folio}.");
     }
 
+    // ------------------------------------------------------------------
+    // 12. SEO Y ANALÍTICA
+    // ------------------------------------------------------------------
     public function seo(): Response
     {
-        $pages = Page::select('id', 'title', 'slug', 'seo_description', 'is_published')
+        CmsBootstrapService::ensureInitialized();
+        $config = CmsConfig::where('section', 'seo')->first();
+
+        $pages = Page::select('id', 'title', 'slug', 'seo_title', 'seo_description', 'og_image_url', 'noindex', 'is_published')
             ->latest('updated_at')
             ->get();
 
         $withSeo = $pages->filter(fn (Page $p) => filled($p->seo_description))->count();
 
         return Inertia::render('admin/cms/seo', [
+            'config' => $config,
             'pages' => $pages,
             'seo_stats' => [
                 'total_pages' => $pages->count(),
                 'with_description' => $withSeo,
                 'without_description' => max(0, $pages->count() - $withSeo),
+                'published_projects' => Project::where('is_published', true)->count(),
+                'active_products' => Product::where('is_active', true)->count(),
             ],
         ]);
     }
 
+    public function saveSeo(Request $request): RedirectResponse
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        $validated = $request->validate([
+            'data' => 'required|array',
+            'publish' => 'boolean',
+        ]);
+
+        $config = CmsConfig::firstOrCreate(['section' => 'seo']);
+        $publish = $request->boolean('publish');
+
+        $config->draft_data = $validated['data'];
+        if ($publish) {
+            $config->published_data = $validated['data'];
+            $config->has_unpublished_changes = false;
+            $config->published_at = now();
+        } else {
+            $config->has_unpublished_changes = true;
+        }
+        $config->save();
+
+        return back()->with('success', $publish ? 'Configuración SEO publicada.' : 'Borrador SEO guardado.');
+    }
+
+    public function updatePageSeo(Request $request, Page $page): RedirectResponse
+    {
+        $validated = $request->validate([
+            'seo_title' => 'nullable|string|max:255',
+            'seo_description' => 'nullable|string|max:500',
+            'og_image_url' => 'nullable|string|max:500',
+            'noindex' => 'boolean',
+        ]);
+
+        $page->update($validated);
+
+        return back()->with('success', "SEO de '{$page->title}' actualizado.");
+    }
+
+    // ------------------------------------------------------------------
+    // 13. CONFIGURACIÓN WEB
+    // ------------------------------------------------------------------
     public function settings(): Response
     {
+        CmsBootstrapService::ensureInitialized();
+        $config = CmsConfig::where('section', 'web_settings')->first();
+
         return Inertia::render('admin/cms/settings', [
-            'web_settings' => [
-                'company_name' => BusinessSetting::get('company_name', 'Eladora'),
-                'company_email' => BusinessSetting::get('company_email', 'eladoraprint@gmail.com'),
-                'company_phone' => BusinessSetting::get('company_phone', '9993 09 63 60'),
-                'company_address' => BusinessSetting::get('company_address', 'Mérida, Yucatán.'),
-                'company_website' => BusinessSetting::get('company_website', 'eladora.com.mx'),
-                'company_tagline' => BusinessSetting::get('company_tagline', 'Taller de Impresión Fina • Diseño • Experiencias'),
-            ],
+            'config' => $config,
         ]);
+    }
+
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        CmsBootstrapService::ensureInitialized();
+
+        $validated = $request->validate([
+            'data' => 'required|array',
+            'publish' => 'boolean',
+        ]);
+
+        $config = CmsConfig::firstOrCreate(['section' => 'web_settings']);
+        $publish = $request->boolean('publish');
+
+        $config->draft_data = $validated['data'];
+        if ($publish) {
+            $config->published_data = $validated['data'];
+            $config->has_unpublished_changes = false;
+            $config->published_at = now();
+            CmsBootstrapService::syncBusinessSettingsFromWebSettings($validated['data']);
+        } else {
+            $config->has_unpublished_changes = true;
+        }
+        $config->save();
+
+        return back()->with('success', $publish ? 'Configuración web publicada.' : 'Borrador de configuración guardado.');
     }
 }

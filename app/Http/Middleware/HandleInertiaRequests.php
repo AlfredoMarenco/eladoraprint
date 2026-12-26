@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Models\BusinessSetting;
+use App\Services\CmsBootstrapService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -78,6 +79,7 @@ class HandleInertiaRequests extends Middleware
                 'has_custom_panel_logo' => (bool) ($panelLogo && Storage::disk('public')->exists($panelLogo)),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'public_cms' => fn () => CmsBootstrapService::getPublicPayload(),
         ];
     }
 }
